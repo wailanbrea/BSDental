@@ -68,6 +68,7 @@ const newPrescription = ref({ medication_name: '', dosage: '', frequency: '', du
 const clinicalAlerts = computed(() => [
     ...(props.patient.medical_history?.allergies || []).map((value) => ({ label: `Alergia: ${value}`, critical: true })),
     ...(props.patient.medical_history?.systemic_conditions || []).map((value) => ({ label: value, critical: false })),
+    ...(props.patient.medical_history?.current_medications || []).map((value) => ({ label: `Medicamento actual: ${value}`, critical: false })),
     ...(props.patient.medical_history?.bleeding_disorders ? [{ label: 'Trastorno de coagulación', critical: true }] : []),
     ...(props.patient.medical_history?.has_pacemaker ? [{ label: 'Paciente con marcapasos', critical: true }] : []),
     ...(props.patient.medical_history?.is_pregnant ? [{ label: 'Embarazo registrado', critical: false }] : []),

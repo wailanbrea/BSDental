@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3';
 import { appUrl } from '@/lib/url'
+import { statusLabel } from '@/lib/status'
 import { 
     Activity, 
     ArrowLeft, 
@@ -80,7 +81,7 @@ defineProps<Props>();
                         }"
                         class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border capitalize"
                     >
-                        {{ tenant.status }}
+                        {{ statusLabel(tenant.status) }}
                     </span>
                 </div>
             </div>
@@ -104,7 +105,7 @@ defineProps<Props>();
                             <span 
                                 :class="health.database_status === 'healthy' ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'"
                             >
-                                {{ health.database_status.toUpperCase() }}
+                                {{ statusLabel(health.database_status) }}
                             </span>
                         </div>
                         <div class="flex justify-between py-2 border-b border-slate-800">

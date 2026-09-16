@@ -12,8 +12,10 @@ use App\Platform\Security\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -23,6 +25,183 @@ class BillingController extends Controller
         protected BillingPaymentService $billingService,
         protected AuditLogger $auditLogger
     ) {}
+
+    /**
+     * Display all patient charges as the clinic invoice register.
+     */
+    public function invoices(Request $request): Response
+    {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'insurance' => ['nullable', 'in:with,without'],
+            'status' => ['nullable', 'in:pending,partially_paid,paid,cancelled'],
+            'claim_status' => ['nullable', 'in:pending,submitted,paid'],
+            'date_from' => ['nullable', 'date'],
+            'date_to' => ['nullable', 'date', 'after_or_equal:date_from'],
+        ]);
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        $insurance = $filters['insurance'] ?? null;
+        $status = $filters['status'] ?? null;
+        $claimStatus = $filters['claim_status'] ?? null;
+        $dateFrom = $filters['date_from'] ?? null;
+        $dateTo = $filters['date_to'] ?? null;
+
+        $query = PatientCharge::query()
+            ->with(['patient:id,first_name,last_name,record_number,insurance_company,insurance_policy_number'])
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($query) use ($search): void {
+                    $query->where('charge_number', 'like', "%{$search}%")
+                        ->orWhere('concept', 'like', "%{$search}%")
+                        ->orWhereHas('patient', function ($patientQuery) use ($search): void {
+                            $patientQuery->where('first_name', 'like', "%{$search}%")
+                                ->orWhere('last_name', 'like', "%{$search}%")
+                                ->orWhereRaw("CONCAT(first_name, ' ', last_name) LIKE ?", ["%{$search}%"])
+                                ->orWhere('record_number', 'like', "%{$search}%")
+                                ->orWhere('insurance_policy_number', 'like', "%{$search}%");
+                        });
+                });
+            })
+            ->when($insurance === 'with', fn ($query) => $query->whereHas('patient', fn ($patientQuery) => $patientQuery
+                ->whereNotNull('insurance_company')->where('insurance_company', '!=', '')
+                ->orWhere(fn ($nested) => $nested->whereNotNull('insurance_policy_number')->where('insurance_policy_number', '!=', ''))))
+            ->when($insurance === 'without', fn ($query) => $query->whereHas('patient', fn ($patientQuery) => $patientQuery
+                ->where(fn ($nested) => $nested->whereNull('insurance_company')->orWhere('insurance_company', ''))
+                ->where(fn ($nested) => $nested->whereNull('insurance_policy_number')->orWhere('insurance_policy_number', ''))))
+            ->when($status, fn ($query) => $query->where('status', $status));
+
+        $query
+            ->when($dateFrom, fn ($query) => $query->whereDate('created_at', '>=', $dateFrom))
+            ->when($dateTo, fn ($query) => $query->whereDate('created_at', '<=', $dateTo))
+            ->when($claimStatus === 'pending', fn ($query) => $query
+                ->whereHas('patient', fn ($patientQuery) => $patientQuery->whereNotNull('insurance_company')->where('insurance_company', '!=', ''))
+                ->where(fn ($claimQuery) => $claimQuery->whereNull('insurance_claim_status')->orWhere('insurance_claim_status', 'pending')))
+            ->when(in_array($claimStatus, ['submitted', 'paid'], true), fn ($query) => $query->where('insurance_claim_status', $claimStatus));
+
+        $totals = (clone $query)->selectRaw("COUNT(*) as invoice_count, COALESCE(SUM(total_amount), 0) as total_amount, COALESCE(SUM(balance_due), 0) as balance_due, SUM(CASE WHEN insurance_claim_status = 'submitted' THEN 1 ELSE 0 END) as submitted_count, SUM(CASE WHEN insurance_claim_status = 'paid' THEN 1 ELSE 0 END) as claim_paid_count")->first();
+
+        return Inertia::render('Clinic/Billing/Invoices', [
+            'invoices' => $query->latest()->paginate(50)->withQueryString(),
+            'filters' => [
+                'search' => $search,
+                'insurance' => $insurance,
+                'status' => $status,
+                'claim_status' => $claimStatus,
+                'date_from' => $dateFrom,
+                'date_to' => $dateTo,
+            ],
+            'summary' => [
+                'count' => (int) $totals->invoice_count,
+                'total' => (float) $totals->total_amount,
+                'pending' => (float) $totals->balance_due,
+                'submitted' => (int) $totals->submitted_count,
+                'claim_paid' => (int) $totals->claim_paid_count,
+            ],
+        ]);
+    }
+
+    /**
+     * Update the ARS claim lifecycle for selected insured invoices.
+     */
+    public function updateInsuranceClaims(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'invoice_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'invoice_ids.*' => ['required', 'uuid', 'distinct', Rule::exists('tenant.patient_charges', 'id')],
+            'claim_status' => ['required', 'in:pending,submitted,paid'],
+            'reference' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $charges = PatientCharge::with('patient:id,insurance_company,insurance_policy_number')
+            ->whereIn('id', $validated['invoice_ids'])
+            ->get();
+
+        $uninsured = $charges->first(fn (PatientCharge $charge) => blank($charge->patient->insurance_company) && blank($charge->patient->insurance_policy_number));
+        if ($uninsured) {
+            throw ValidationException::withMessages([
+                'invoice_ids' => "La factura {$uninsured->charge_number} no tiene una ARS o póliza registrada.",
+            ]);
+        }
+
+        DB::transaction(function () use ($charges, $validated): void {
+            foreach ($charges as $charge) {
+                $attributes = [
+                    'insurance_claim_status' => $validated['claim_status'],
+                    'insurance_claim_reference' => $validated['reference'] ?: $charge->insurance_claim_reference,
+                ];
+
+                if ($validated['claim_status'] === 'pending') {
+                    $attributes += [
+                        'insurance_claim_reference' => null,
+                        'insurance_submitted_at' => null,
+                        'insurance_paid_at' => null,
+                    ];
+                } elseif ($validated['claim_status'] === 'submitted') {
+                    $attributes += [
+                        'insurance_submitted_at' => $charge->insurance_submitted_at ?? now(),
+                        'insurance_paid_at' => null,
+                    ];
+                } else {
+                    $attributes += [
+                        'insurance_submitted_at' => $charge->insurance_submitted_at ?? now(),
+                        'insurance_paid_at' => now(),
+                    ];
+                }
+
+                $charge->update($attributes);
+                $this->auditLogger->logTenant('billing.insurance_claim_updated', 'PatientCharge', $charge->id, [
+                    'charge_number' => $charge->charge_number,
+                    'claim_status' => $validated['claim_status'],
+                    'reference' => $attributes['insurance_claim_reference'],
+                ]);
+            }
+        });
+
+        return back()->with('success', $charges->count().' reclamación(es) ARS actualizada(s).');
+    }
+
+    /**
+     * Export selected insured invoices for submission to an ARS.
+     */
+    public function exportInsuranceClaims(Request $request): StreamedResponse
+    {
+        $validated = $request->validate([
+            'invoice_ids' => ['required', 'string', 'max:8000'],
+        ]);
+        $ids = array_values(array_filter(array_unique(explode(',', $validated['invoice_ids']))));
+        if (count($ids) < 1 || count($ids) > 200) {
+            throw ValidationException::withMessages(['invoice_ids' => 'Seleccione entre 1 y 200 facturas.']);
+        }
+
+        $charges = PatientCharge::with('patient:id,first_name,last_name,record_number,identification_number,insurance_company,insurance_policy_number')
+            ->whereIn('id', $ids)
+            ->whereHas('patient', fn ($query) => $query
+                ->whereNotNull('insurance_company')->where('insurance_company', '!=', '')
+                ->orWhere(fn ($nested) => $nested->whereNotNull('insurance_policy_number')->where('insurance_policy_number', '!=', '')))
+            ->orderBy('created_at')
+            ->get();
+
+        return response()->streamDownload(function () use ($charges): void {
+            $output = fopen('php://output', 'wb');
+            fwrite($output, "\xEF\xBB\xBF");
+            fputcsv($output, ['Factura', 'Fecha', 'Paciente', 'Identificación', 'Historia', 'ARS', 'Póliza', 'Concepto', 'Total', 'Estado ARS']);
+            foreach ($charges as $charge) {
+                fputcsv($output, [
+                    $charge->charge_number,
+                    $charge->created_at?->format('Y-m-d'),
+                    $charge->patient->full_name,
+                    $charge->patient->identification_number,
+                    $charge->patient->record_number,
+                    $charge->patient->insurance_company,
+                    $charge->patient->insurance_policy_number,
+                    $charge->concept,
+                    number_format($charge->total_amount, 2, '.', ''),
+                    $charge->insurance_claim_status ?? 'pending',
+                ]);
+            }
+            fclose($output);
+        }, 'reclamaciones-ars-'.now()->format('Y-m-d-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
 
     /**
      * Display patient's account statement & billing dashboard.

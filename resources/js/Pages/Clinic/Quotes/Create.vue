@@ -3,28 +3,27 @@ import { computed, ref } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { ArrowLeft, FilePlus2, Plus, ReceiptText, Stethoscope, Trash2 } from 'lucide-vue-next'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
+import ToothMultiSelect from '@/Components/Clinical/ToothMultiSelect.vue'
 
 interface PatientDetails { id: string; record_number: string; full_name: string }
 interface ProfessionalDetails { id: string; full_name: string }
 interface ProcedureItem { id: string; code: string | null; name: string; price: number }
 interface CategoryItem { id: string; name: string; procedures: ProcedureItem[] }
-interface FormItem { procedure_id: string; tooth_number: number | null; surface: string; quantity: number; discount_percentage: number }
-interface QuotePrefill { tooth_number?: number | null; surface?: string | null; clinical_note?: string | null; odontogram_entry_id?: string | null }
+interface FormItem { procedure_id: string; tooth_number: number | null; surface: string; quantity: number; discount_percentage: number; odontogram_entry_id?: string | null }
+interface QuotePrefill { tooth_number?: number | null; tooth_numbers?: number[]; surface?: string | null; clinical_note?: string | null; odontogram_entry_id?: string | null; odontogram_entries?: Record<string, string> }
+interface OpenQuote { id: string; quote_number: string; alternative_name: string; grand_total: number; status: string }
+interface ActivePlan { id: string; title: string; total_estimated: number; progress_percentage: number; items_count: number }
 
-const props = defineProps<{ patient: PatientDetails | null; mode?: 'patient' | 'prospect'; professionals: ProfessionalDetails[]; categories: CategoryItem[]; suggestedNumber: string; prefill?: QuotePrefill }>()
+const props = withDefaults(defineProps<{ patient: PatientDetails | null; mode?: 'patient' | 'prospect'; professionals: ProfessionalDetails[]; categories: CategoryItem[]; suggestedNumber: string; prefill?: QuotePrefill; openQuotes?: OpenQuote[]; activePlans?: ActivePlan[] }>(), { openQuotes: () => [], activePlans: () => [] })
 const isProspect = computed(() => props.mode === 'prospect' || !props.patient)
 const backUrl = computed(() => isProspect.value ? '/quotes' : `/patients/${props.patient!.id}/quotes`)
 const form = useForm({
     prospect_first_name: '', prospect_last_name: '', prospect_phone: '', prospect_email: '',
-    professional_id: props.professionals[0]?.id || '', alternative_name: 'Plan principal', notes: props.prefill?.clinical_note || '', items: [] as FormItem[],
+    professional_id: props.professionals[0]?.id || '', alternative_name: 'Plan principal', destination: 'new', notes: props.prefill?.clinical_note || '', items: [] as FormItem[],
 })
 const selectedProcId = ref('')
-const selectedTooth = ref<number | null>(props.prefill?.tooth_number ?? null)
+const selectedTeeth = ref<number[]>(props.prefill?.tooth_numbers || [])
 const selectedSurface = ref(props.prefill?.surface || 'all')
-const validTeeth = [
-    ...[1, 2, 3, 4].flatMap(quadrant => Array.from({ length: 8 }, (_, index) => quadrant * 10 + index + 1)),
-    ...[5, 6, 7, 8].flatMap(quadrant => Array.from({ length: 5 }, (_, index) => quadrant * 10 + index + 1)),
-]
 const surfaces = [
     { value: 'all', label: 'Todas / general' }, { value: 'vestibular', label: 'Vestibular' },
     { value: 'lingual_palatal', label: 'Lingual / palatina' }, { value: 'mesial', label: 'Mesial' },
@@ -34,9 +33,12 @@ const surfaces = [
 function findProcedure(id: string) { return props.categories.flatMap(category => category.procedures).find(procedure => procedure.id === id) }
 function addItem() {
     if (!selectedProcId.value) return
-    form.items.push({ procedure_id: selectedProcId.value, tooth_number: selectedTooth.value, surface: selectedSurface.value, quantity: 1, discount_percentage: 0 })
+    const toothNumbers = selectedTeeth.value.length ? selectedTeeth.value : [null]
+    toothNumbers.forEach(toothNumber => {
+        form.items.push({ procedure_id: selectedProcId.value, tooth_number: toothNumber, surface: selectedSurface.value, quantity: 1, discount_percentage: 0, odontogram_entry_id: toothNumber ? props.prefill?.odontogram_entries?.[String(toothNumber)] || null : null })
+    })
     selectedProcId.value = ''
-    selectedTooth.value = null
+    selectedTeeth.value = []
     selectedSurface.value = 'all'
 }
 function removeItem(index: number) { form.items.splice(index, 1) }
@@ -71,16 +73,17 @@ function submit() { form.post(isProspect.value ? '/quotes/quick' : `/patients/${
                         <div class="mt-4 grid gap-4 md:grid-cols-2">
                             <label class="text-sm font-semibold text-[#455653]">Nombre de la alternativa *<input v-model="form.alternative_name" required maxlength="255" class="mt-1.5 h-11 w-full border border-[#9AAEAA] bg-white px-3 text-sm text-[#131B2E] outline-none focus:border-[#007D73]" /></label>
                             <label class="text-sm font-semibold text-[#455653]">Profesional tratante<select v-model="form.professional_id" class="mt-1.5 h-11 w-full border border-[#9AAEAA] bg-white px-3 text-sm text-[#131B2E] outline-none focus:border-[#007D73]"><option value="">Sin profesional asignado</option><option v-for="professional in professionals" :key="professional.id" :value="professional.id">{{ professional.full_name }}</option></select></label>
+                            <label v-if="!isProspect" class="text-sm font-semibold text-[#455653] md:col-span-2">Destino del tratamiento<select v-model="form.destination" class="mt-1.5 h-11 w-full border border-[#9AAEAA] bg-white px-3 text-sm font-normal text-[#131B2E]"><option value="new">Crear presupuesto y plan separados</option><optgroup v-if="openQuotes.length" label="Presupuestos que se pueden ampliar"><option v-for="quote in openQuotes" :key="quote.id" :value="`quote:${quote.id}`">Agregar a {{ quote.quote_number }} · {{ quote.alternative_name }} · {{ money(quote.grand_total) }}</option></optgroup><optgroup v-if="activePlans.length" label="Planes activos"><option v-for="plan in activePlans" :key="plan.id" :value="`plan:${plan.id}`">Agregar al plan: {{ plan.title }} · {{ plan.items_count }} procedimientos · {{ plan.progress_percentage }}%</option></optgroup></select></label>
                         </div>
                     </section>
 
                     <section class="border border-[#D8E0DE] bg-white p-5">
                         <div class="flex items-center justify-between gap-3"><div><h2 class="font-semibold text-[#131B2E]">Procedimientos</h2><p class="mt-1 text-sm text-[#667085]">Añade prestaciones desde el catálogo vigente.</p></div><span class="bg-[#D8ECE9] px-2 py-1 font-mono text-xs font-bold text-[#006B63]">{{ form.items.length }} ítems</span></div>
-                        <div class="mt-4 grid gap-3 border border-[#D8E0DE] bg-[#F8FAFC] p-4 lg:grid-cols-[2fr_110px_1.4fr_auto] lg:items-end">
+                        <div class="mt-4 grid gap-3 border border-[#D8E0DE] bg-[#F8FAFC] p-4 lg:grid-cols-[2fr_1.4fr_auto] lg:items-end">
                             <label class="text-xs font-bold uppercase tracking-[0.08em] text-[#455653]">Procedimiento<select v-model="selectedProcId" class="mt-1.5 h-10 w-full border border-[#9AAEAA] bg-white px-3 text-sm font-normal normal-case tracking-normal text-[#131B2E]"><option value="">Seleccionar…</option><optgroup v-for="category in categories" :key="category.id" :label="category.name"><option v-for="procedure in category.procedures" :key="procedure.id" :value="procedure.id">{{ procedure.code || 'S/C' }} · {{ procedure.name }} · {{ money(procedure.price) }}</option></optgroup></select></label>
-                            <label class="text-xs font-bold uppercase tracking-[0.08em] text-[#455653]">Pieza FDI<select v-model="selectedTooth" class="mt-1.5 h-10 w-full border border-[#9AAEAA] bg-white px-3 text-sm font-normal text-[#131B2E]"><option :value="null">General</option><option v-for="tooth in validTeeth" :key="tooth" :value="tooth">{{ tooth }}</option></select></label>
                             <label class="text-xs font-bold uppercase tracking-[0.08em] text-[#455653]">Superficie<select v-model="selectedSurface" class="mt-1.5 h-10 w-full border border-[#9AAEAA] bg-white px-3 text-sm font-normal normal-case tracking-normal text-[#131B2E]"><option v-for="surface in surfaces" :key="surface.value" :value="surface.value">{{ surface.label }}</option></select></label>
-                            <button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#005C55] px-4 text-sm font-semibold text-white disabled:opacity-50" :disabled="!selectedProcId" @click="addItem"><Plus class="h-4 w-4" /> Añadir</button>
+                            <button type="button" class="inline-flex h-10 items-center justify-center gap-2 rounded-md bg-[#005C55] px-4 text-sm font-semibold text-white disabled:opacity-50" :disabled="!selectedProcId" @click="addItem"><Plus class="h-4 w-4" /> Añadir {{ selectedTeeth.length > 1 ? `a ${selectedTeeth.length} piezas` : '' }}</button>
+                            <div class="lg:col-span-3"><ToothMultiSelect v-model="selectedTeeth" /></div>
                         </div>
 
                         <div v-if="form.items.length" class="mt-4 overflow-x-auto border border-[#D8E0DE]">
@@ -95,7 +98,7 @@ function submit() { form.post(isProspect.value ? '/quotes/quick' : `/patients/${
                 <aside class="h-fit border border-[#BDC9C6] bg-white p-5 xl:sticky xl:top-24">
                     <p class="text-xs font-bold uppercase tracking-[0.12em] text-[#667085]">Resumen estimado</p><p class="mt-2 font-mono text-3xl font-bold text-[#005C55]">{{ money(totalEstimated) }}</p><p class="mt-1 text-sm text-[#667085]">{{ form.items.length }} procedimientos incluidos</p>
                     <div class="mt-5 space-y-2 border-t border-[#D8E0DE] pt-4 text-sm"><p class="flex items-center gap-2 text-[#455653]"><Stethoscope class="h-4 w-4 text-[#006B63]" /> {{ professionals.find(p => p.id === form.professional_id)?.full_name || 'Sin profesional asignado' }}</p><p class="text-xs leading-5 text-[#667085]">Los precios se fijarán al guardar este presupuesto para conservar su evidencia histórica.</p></div>
-                    <button type="submit" :disabled="form.processing || !form.items.length" class="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#005C55] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"><FilePlus2 class="h-4 w-4" /> Guardar presupuesto</button>
+                    <button type="submit" :disabled="form.processing || !form.items.length" class="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-md bg-[#005C55] px-4 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"><FilePlus2 class="h-4 w-4" /> {{ form.destination.startsWith('quote:') ? 'Agregar al presupuesto' : form.destination.startsWith('plan:') ? 'Crear suplemento del plan' : 'Guardar presupuesto' }}</button>
                     <Link :href="backUrl" class="mt-2 inline-flex h-10 w-full items-center justify-center text-sm font-semibold text-[#005C55]">Cancelar</Link>
                 </aside>
             </form>

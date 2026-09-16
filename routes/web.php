@@ -7,6 +7,7 @@ use App\Core\Auth\Middleware\RequireTenantTwoFactor;
 use App\Core\Controllers\AnalyticsDashboardController;
 use App\Core\Controllers\AppointmentController;
 use App\Core\Controllers\BillingController;
+use App\Core\Controllers\InsuranceCoverageController;
 use App\Core\Controllers\BranchController;
 use App\Core\Controllers\CashRegisterController;
 use App\Core\Controllers\ClinicalEncounterController;
@@ -173,7 +174,12 @@ Route::group([], function () {
 
             // Procedures Catalog & Pricing
             Route::get('/procedures', [ProcedureCatalogController::class, 'index'])->middleware('permission:quotes.view|settings.view')->name('clinic.procedures.index');
+            Route::get('/insurance-coverages', [InsuranceCoverageController::class, 'index'])->middleware('permission:settings.view|quotes.view')->name('clinic.insurance.index');
+            Route::post('/insurance-coverages/providers', [InsuranceCoverageController::class, 'storeProvider'])->middleware('permission:settings.update')->name('clinic.insurance.providers.store');
+            Route::post('/insurance-coverages', [InsuranceCoverageController::class, 'storeCoverage'])->middleware('permission:settings.update')->name('clinic.insurance.coverages.store');
             Route::post('/procedures', [ProcedureCatalogController::class, 'store'])->middleware('permission:settings.update')->name('clinic.procedures.store');
+            Route::put('/procedures/{id}', [ProcedureCatalogController::class, 'update'])->middleware('permission:settings.update')->name('clinic.procedures.update');
+            Route::delete('/procedures/{id}', [ProcedureCatalogController::class, 'destroy'])->middleware('permission:settings.update')->name('clinic.procedures.destroy');
 
             // Quotes / Presupuestos
             Route::get('/quotes', [QuoteController::class, 'allIndex'])->middleware('permission:quotes.view')->name('clinic.quotes.all');
@@ -207,6 +213,9 @@ Route::group([], function () {
             Route::post('/lab/orders/{id}/remake', [DentalLabController::class, 'remake'])->middleware([EnsureModuleEntitlement::class.':lab', 'permission:lab.order'])->name('clinic.lab.remake');
 
             // Patient Billing & Invoicing
+            Route::get('/billing/invoices', [BillingController::class, 'invoices'])->middleware([EnsureModuleEntitlement::class.':billing', 'permission:payments.view|finance.view'])->name('clinic.billing.invoices');
+            Route::post('/billing/invoices/insurance-claims', [BillingController::class, 'updateInsuranceClaims'])->middleware([EnsureModuleEntitlement::class.':billing', 'permission:payments.create|finance.reports'])->name('clinic.billing.insurance_claims.update');
+            Route::get('/billing/invoices/insurance-claims/export', [BillingController::class, 'exportInsuranceClaims'])->middleware([EnsureModuleEntitlement::class.':billing', 'permission:payments.view|finance.view'])->name('clinic.billing.insurance_claims.export');
             Route::get('/patients/{patientId}/billing', [BillingController::class, 'index'])->middleware([EnsureModuleEntitlement::class.':billing', 'permission:payments.view|finance.view'])->name('clinic.billing.index');
             Route::get('/patients/{patientId}/billing/statement', [BillingController::class, 'showStatement'])->middleware([EnsureModuleEntitlement::class.':billing', 'permission:payments.view|finance.view'])->name('clinic.billing.statement');
             Route::post('/patients/{patientId}/billing/charges', [BillingController::class, 'storeCharge'])->middleware([EnsureModuleEntitlement::class.':billing', 'permission:payments.create'])->name('clinic.billing.store_charge');

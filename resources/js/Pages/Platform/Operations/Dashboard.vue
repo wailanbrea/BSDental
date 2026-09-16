@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, useForm } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
+import { statusLabel } from '@/lib/status'
 import { Server, Database, HardDrive, CheckCircle2, AlertTriangle } from 'lucide-vue-next'
 
 interface GlobalMetrics {
@@ -121,7 +122,7 @@ function triggerBackup(tenantId: string) {
                             <td class="px-4 py-3 text-center font-mono font-bold text-white">{{ t.tables_count }}</td>
                             <td class="px-4 py-3 text-center">
                                 <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-800 text-slate-300">
-                                    {{ t.backup_status }}
+                                    {{ statusLabel(t.backup_status) }}
                                 </span>
                             </td>
                             <td class="px-4 py-3 text-right">

@@ -9,7 +9,7 @@ interface Plan { id: string; title: string; status: string; total_estimated: num
 
 defineProps<{ patient: Patient; plans: Plan[] }>()
 const money = (value: number) => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(value || 0)
-const statusLabel = (status: string) => ({ pending: 'Pendiente', in_progress: 'En curso', completed: 'Completado', cancelled: 'Cancelado' } as Record<string, string>)[status] || status
+const statusLabel = (status: string) => ({ active: 'En ejecución', pending: 'Pendiente', scheduled: 'Programado', in_progress: 'En curso', completed: 'Completado', cancelled: 'Cancelado' } as Record<string, string>)[status] || status
 const progress = (plan: Plan) => plan.items.length ? Math.round((plan.items.filter(item => item.status === 'completed').length / plan.items.length) * 100) : 0
 </script>
 

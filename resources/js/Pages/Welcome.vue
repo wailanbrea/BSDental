@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
+import { statusLabel } from '@/lib/status'
 import { Activity, ArrowRight, Boxes, Calendar, DollarSign, ExternalLink, FileText, Layers, ShieldCheck, Sparkles, UserCheck } from 'lucide-vue-next'
 
 interface Props {
@@ -203,7 +204,7 @@ const modules = [
                                     <component :is="mod.icon" class="w-5 h-5" />
                                 </div>
                                 <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                    {{ mod.status }}
+                                    {{ statusLabel(mod.status) }}
                                 </span>
                             </div>
                             <h3 class="font-bold text-[#131B2E] text-xs mb-1">{{ mod.name }}</h3>

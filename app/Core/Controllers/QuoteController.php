@@ -3,6 +3,7 @@
 namespace App\Core\Controllers;
 
 use App\Core\Models\OdontogramEntry;
+use App\Core\Models\InsuranceProvider;
 use App\Core\Models\Patient;
 use App\Core\Models\PatientMedicalHistory;
 use App\Core\Models\Procedure;
@@ -10,6 +11,7 @@ use App\Core\Models\ProcedureCategory;
 use App\Core\Models\Professional;
 use App\Core\Models\Quote;
 use App\Core\Models\QuoteItem;
+use App\Core\Models\TreatmentPlan;
 use App\Core\Services\PatientDuplicateDetector;
 use App\Core\Services\PatientRecordNumberGenerator;
 use App\Core\Services\QuoteCalculationService;
@@ -21,6 +23,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -95,19 +98,47 @@ class QuoteController extends Controller
         $professionals = Professional::where('is_active', true)->get();
         $categories = ProcedureCategory::with('procedures')->get();
         $suggestedNumber = $this->calculationService->generateQuoteNumber();
-        $prefill = $request->validate([
+        $prefillInput = $request->validate([
             'tooth_number' => ['nullable', 'integer', Rule::in($this->validFdiToothNumbers())],
+            'tooth_numbers' => ['nullable', 'array', 'max:52'],
+            'tooth_numbers.*' => ['required', 'integer', 'distinct', Rule::in($this->validFdiToothNumbers())],
             'surface' => ['nullable', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
             'clinical_note' => ['nullable', 'string', 'max:500'],
             'odontogram_entry_id' => ['nullable', 'uuid', 'exists:tenant.odontogram_entries,id'],
+            'odontogram_entry_ids' => ['nullable', 'array', 'max:52'],
+            'odontogram_entry_ids.*' => ['required', 'uuid', 'distinct', 'exists:tenant.odontogram_entries,id'],
         ]);
-        if (isset($prefill['tooth_number'])) {
-            $prefill['tooth_number'] = (int) $prefill['tooth_number'];
+        $entryIds = array_values(array_filter([
+            ...($prefillInput['odontogram_entry_ids'] ?? []),
+            $prefillInput['odontogram_entry_id'] ?? null,
+        ]));
+        $entries = OdontogramEntry::whereIn('id', $entryIds)
+            ->whereHas('odontogram', fn ($query) => $query->where('patient_id', $patient->id))
+            ->get(['id', 'tooth_number']);
+        if ($entries->count() !== count($entryIds)) {
+            abort(404);
         }
-        if (! empty($prefill['odontogram_entry_id'])) {
-            $belongsToPatient = OdontogramEntry::whereKey($prefill['odontogram_entry_id'])
-                ->whereHas('odontogram', fn ($query) => $query->where('patient_id', $patient->id))
-                ->exists();
+        $singleTooth = isset($prefillInput['tooth_number']) ? [$prefillInput['tooth_number']] : [];
+        $toothNumbers = array_values(array_unique(array_map('intval', [
+            ...($prefillInput['tooth_numbers'] ?? []),
+            ...$singleTooth,
+        ])));
+        $prefill = [
+            'tooth_numbers' => $toothNumbers,
+            'surface' => $prefillInput['surface'] ?? 'all',
+            'clinical_note' => $prefillInput['clinical_note'] ?? null,
+            'odontogram_entries' => $entries->mapWithKeys(fn (OdontogramEntry $entry) => [(string) $entry->tooth_number => $entry->id]),
+        ];
+
+        if (count($toothNumbers) === 1) {
+            $prefill['tooth_number'] = $toothNumbers[0];
+        }
+        if (count($entryIds) === 1) {
+            $prefill['odontogram_entry_id'] = $entryIds[0];
+        }
+
+        if (! empty($prefillInput['odontogram_entry_id'])) {
+            $belongsToPatient = $entries->contains('id', $prefillInput['odontogram_entry_id']);
             abort_unless($belongsToPatient, 404);
         }
 
@@ -118,6 +149,8 @@ class QuoteController extends Controller
             'categories' => $categories,
             'suggestedNumber' => $suggestedNumber,
             'prefill' => $prefill,
+            'openQuotes' => Quote::where('patient_id', $patient->id)->whereIn('status', ['draft', 'presented'])->latest()->get(['id', 'quote_number', 'alternative_name', 'grand_total', 'status']),
+            'activePlans' => TreatmentPlan::select(['id', 'title', 'total_estimated', 'progress_percentage'])->where('patient_id', $patient->id)->where('status', 'active')->withCount('items')->latest()->get(),
         ]);
     }
 
@@ -141,6 +174,34 @@ class QuoteController extends Controller
         $patient = Patient::findOrFail($patientId);
 
         $validated = $request->validate($this->quoteRules());
+        $destination = $validated['destination'] ?? 'new';
+
+        if (str_starts_with($destination, 'quote:')) {
+            $targetId = substr($destination, 6);
+            $quote = Quote::whereKey($targetId)->where('patient_id', $patient->id)->whereIn('status', ['draft', 'presented'])->first();
+            if (! $quote) {
+                throw ValidationException::withMessages(['destination' => 'El presupuesto seleccionado ya no está disponible para edición.']);
+            }
+
+            DB::connection('tenant')->transaction(function () use ($quote, $patient, $validated): void {
+                $this->appendQuoteItems($quote, $patient, $validated['items']);
+                $quote->update([
+                    'version' => $quote->version + 1,
+                    'status' => 'draft',
+                    'professional_id' => ($validated['professional_id'] ?? null) ?: $quote->professional_id,
+                    'notes' => ($validated['notes'] ?? null) ?: $quote->notes,
+                    'approved_at' => null,
+                    'approved_by_name' => null,
+                ]);
+                $this->calculationService->recalculate($quote);
+            });
+
+            $this->auditLogger->logTenant('quote.items_added', 'Quote', $quote->id, ['item_count' => count($validated['items'])]);
+
+            return redirect()->route('clinic.quotes.show', $quote->id)
+                ->with('success', 'Los procedimientos se agregaron al presupuesto existente.');
+        }
+
         $quote = $this->createQuote($patient, $validated);
 
         $this->auditLogger->logTenant('quote.created', 'Quote', $quote->id, [
@@ -179,7 +240,11 @@ class QuoteController extends Controller
      */
     public function show(string $id): Response
     {
-        $quote = Quote::with(['patient.medicalHistory', 'professional', 'items.procedure', 'items.clinicalPlanItem.clinicalPlan', 'treatmentPlan'])->findOrFail($id);
+        $quote = Quote::with(['patient.medicalHistory', 'professional', 'items.procedure', 'items.clinicalPlanItem.clinicalPlan', 'treatmentPlan', 'targetTreatmentPlan'])->findOrFail($id);
+        $linkedPlan = $quote->treatmentPlan
+            ?? $quote->targetTreatmentPlan
+            ?? TreatmentPlan::whereHas('items.quoteItem', fn ($query) => $query->where('quote_id', $quote->id))->first();
+        $quote->setRelation('treatmentPlan', $linkedPlan);
 
         return Inertia::render('Clinic/Quotes/Show', [
             'quote' => $quote,
@@ -271,7 +336,7 @@ class QuoteController extends Controller
      */
     public function approve(Request $request, string $id): RedirectResponse
     {
-        $quote = Quote::with(['patient', 'treatmentPlan'])->findOrFail($id);
+        $quote = Quote::with(['patient', 'treatmentPlan', 'targetTreatmentPlan'])->findOrFail($id);
 
         $validated = $request->validate([
             'approved_by_name' => ['nullable', 'string', 'max:255'],
@@ -362,6 +427,7 @@ class QuoteController extends Controller
             'professional_id' => ['nullable', 'uuid', 'exists:tenant.professionals,id'],
             'alternative_name' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'destination' => ['nullable', 'string', 'max:80', 'regex:/^(new|quote:[0-9a-f-]{36}|plan:[0-9a-f-]{36})$/i'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.procedure_id' => ['required', 'uuid', 'exists:tenant.procedures,id'],
             'items.*.tooth_number' => ['nullable', 'integer', Rule::in($this->validFdiToothNumbers())],
@@ -369,6 +435,7 @@ class QuoteController extends Controller
             'items.*.phase' => ['nullable', 'integer', 'min:1', 'max:10'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],
             'items.*.discount_percentage' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'items.*.odontogram_entry_id' => ['nullable', 'uuid', 'exists:tenant.odontogram_entries,id'],
         ];
     }
 
@@ -376,8 +443,21 @@ class QuoteController extends Controller
     private function createQuote(?Patient $patient, array $validated): Quote
     {
         return DB::connection('tenant')->transaction(function () use ($patient, $validated) {
+            $destination = $validated['destination'] ?? 'new';
+            $targetPlanId = str_starts_with($destination, 'plan:') ? substr($destination, 5) : null;
+            if ($targetPlanId) {
+                $validTarget = $patient && TreatmentPlan::whereKey($targetPlanId)
+                    ->where('patient_id', $patient->id)
+                    ->where('status', 'active')
+                    ->exists();
+                if (! $validTarget) {
+                    throw ValidationException::withMessages(['destination' => 'El plan seleccionado ya no está activo.']);
+                }
+            }
+
             $quote = Quote::create([
                 'patient_id' => $patient?->id,
+                'target_treatment_plan_id' => $targetPlanId,
                 'prospect_first_name' => $patient ? null : $validated['prospect_first_name'],
                 'prospect_last_name' => $patient ? null : $validated['prospect_last_name'],
                 'prospect_phone' => $patient ? null : ($validated['prospect_phone'] ?? null),
@@ -391,10 +471,38 @@ class QuoteController extends Controller
                 'created_by_user_id' => Auth::guard('web')->id(),
             ]);
 
-            foreach ($validated['items'] as $itemData) {
+            $this->appendQuoteItems($quote, $patient, $validated['items']);
+
+            return $this->calculationService->recalculate($quote);
+        });
+    }
+
+    /** @param array<int, array<string, mixed>> $items */
+    private function appendQuoteItems(Quote $quote, ?Patient $patient, array $items): void
+    {
+            foreach ($items as $itemData) {
                 $procedure = Procedure::findOrFail($itemData['procedure_id']);
+                $odontogramEntryId = $itemData['odontogram_entry_id'] ?? null;
+                if ($odontogramEntryId) {
+                    $entryMatchesPatient = $patient && OdontogramEntry::whereKey($odontogramEntryId)
+                        ->where('tooth_number', $itemData['tooth_number'] ?? null)
+                        ->whereHas('odontogram', fn ($query) => $query->where('patient_id', $patient->id))
+                        ->exists();
+                    if (! $entryMatchesPatient) {
+                        throw ValidationException::withMessages(['items' => 'Una referencia del odontograma no corresponde al paciente o a la pieza indicada.']);
+                    }
+                }
+                $provider = $patient?->insurance_company
+                    ? InsuranceProvider::with(['coverages' => fn ($query) => $query->where('procedure_id', $procedure->id)])
+                        ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($patient->insurance_company))])->first()
+                    : null;
+                $coverageRule = $provider?->coverages->first();
+                $linePrice = $procedure->price * $itemData['quantity'] * (1 - (($itemData['discount_percentage'] ?? 0) / 100));
+                $coverage = $coverageRule ? $linePrice * ($coverageRule->coverage_percentage / 100) : 0;
+                if ($coverageRule?->coverage_limit !== null) $coverage = min($coverage, $coverageRule->coverage_limit * $itemData['quantity']);
                 QuoteItem::create([
                     'quote_id' => $quote->id,
+                    'odontogram_entry_id' => $odontogramEntryId,
                     'procedure_id' => $procedure->id,
                     'tooth_number' => $itemData['tooth_number'] ?? null,
                     'surface' => $itemData['surface'] ?? 'all',
@@ -405,11 +513,11 @@ class QuoteController extends Controller
                     'subtotal' => 0.00,
                     'tax' => $procedure->tax_rate,
                     'total' => 0.00,
+                    'insurance_provider_name' => $provider?->name,
+                    'insurance_coverage' => round($coverage, 2),
+                    'patient_responsibility' => round($linePrice - $coverage, 2),
                     'is_approved' => true,
                 ]);
             }
-
-            return $this->calculationService->recalculate($quote);
-        });
     }
 }

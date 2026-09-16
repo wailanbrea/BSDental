@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
+import { statusLabel } from '@/lib/status'
 import type { PageProps } from '@/types'
 import { ArrowLeft, CheckCircle2, CircleDollarSign, Printer, ReceiptText, RotateCcw } from 'lucide-vue-next'
 import { computed } from 'vue'
@@ -145,7 +146,7 @@ function printReceipt() {
                         <dl class="mt-3 grid grid-cols-[130px_1fr] gap-y-2 text-sm">
                             <dt class="text-[#667085]">Registrado por</dt><dd class="font-semibold text-[#131B2E]">{{ payment.created_by || 'Usuario de la clínica' }}</dd>
                             <dt class="text-[#667085]">Caja</dt><dd class="font-semibold text-[#131B2E]">{{ payment.cash_register || 'Sin sesión de caja' }}</dd>
-                            <dt class="text-[#667085]">Estado contable</dt><dd class="font-mono text-xs font-bold uppercase text-[#006B63]">{{ payment.status.replaceAll('_', ' ') }}</dd>
+                            <dt class="text-[#667085]">Estado contable</dt><dd class="font-mono text-xs font-bold uppercase text-[#006B63]">{{ statusLabel(payment.status) }}</dd>
                         </dl>
                     </section>
                 </div>

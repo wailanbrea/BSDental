@@ -100,6 +100,37 @@ beforeEach(function () {
     });
 });
 
+test('[GATE FIN] Insured invoices can be submitted and collected from ARS in bulk', function () {
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $this->actingAs($this->user, 'web');
+    $this->patient->update([
+        'insurance_company' => 'ARS Test',
+        'insurance_policy_number' => 'POL-1001',
+    ]);
+
+    $billingService = app(BillingPaymentService::class);
+    $first = $billingService->createCharge($this->patient, 'Profilaxis', 100.00);
+    $second = $billingService->createCharge($this->patient, 'Restauración', 250.00);
+
+    $payload = [
+        'invoice_ids' => [$first->id, $second->id],
+        'claim_status' => 'submitted',
+        'reference' => 'LOTE-ARS-001',
+    ];
+    $this->post('http://finanzas.bsdental.test/billing/invoices/insurance-claims', $payload)->assertRedirect();
+
+    expect($first->fresh()->insurance_claim_status)->toBe('submitted')
+        ->and($first->insurance_submitted_at)->not->toBeNull()
+        ->and($second->fresh()->insurance_claim_reference)->toBe('LOTE-ARS-001');
+
+    $payload['claim_status'] = 'paid';
+    $this->post('http://finanzas.bsdental.test/billing/invoices/insurance-claims', $payload)->assertRedirect();
+
+    expect($first->fresh()->insurance_claim_status)->toBe('paid')
+        ->and($first->insurance_paid_at)->not->toBeNull()
+        ->and($second->fresh()->insurance_claim_status)->toBe('paid');
+});
+
 test('[GATE-FIN] Comprehensive billing, multi-split payments, payment allocation, cash session blind count and commission accruals', function () {
     $context = app(TenantContext::class);
     $context->makeCurrent($this->tenant);

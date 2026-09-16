@@ -2,6 +2,7 @@
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, useForm } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
+import { statusLabel } from '@/lib/status'
 import { computed, ref } from 'vue'
 import { AlertCircle, ArrowDownRight, ArrowUpRight, Building2, CreditCard, Lock, Plus, RotateCcw, Unlock } from 'lucide-vue-next'
 
@@ -368,7 +369,7 @@ function formatMoney(amount: number) {
                                                 s.status === 'open' ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'
                                             ]"
                                         >
-                                            {{ s.status }}
+                                            {{ statusLabel(s.status) }}
                                         </span>
                                     </div>
                                     <p class="text-[10px] text-[#505F76] mt-0.5">

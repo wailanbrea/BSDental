@@ -93,21 +93,33 @@ const currentPath = computed(() => {
 })
 
 
-const navItems = computed(() => [
-    { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, pattern: /^\/dashboard/ },
-    { name: 'Pacientes', href: '/patients', icon: Users, pattern: /^\/patients/, permissions: ['patients.view'] },
-    { name: 'Agenda', href: '/appointments', icon: Calendar, pattern: /^\/appointments/, permissions: ['appointments.view'] },
-    { name: 'Clínica', href: '/encounters', icon: Stethoscope, pattern: /^\/(encounters|odontogram)/, permissions: ['clinical.view', 'odontogram.view'] },
-    { name: 'Presupuestos', href: '/quotes', icon: Briefcase, pattern: /^\/(quotes|treatment-plans)/, permissions: ['quotes.view'] },
-    { name: 'Facturación', href: '/cash-registers', icon: ReceiptText, pattern: /^\/(cash-registers|charges|payments)/, permissions: ['cash.view', 'payments.view', 'finance.view'] },
-    { name: 'Cuentas por cobrar', href: '/billing/aging-receivables', icon: Wallet, pattern: /^\/billing\/aging-receivables/, permissions: ['finance.reports'] },
-    { name: 'Nómina', href: '/payroll', icon: Landmark, pattern: /^\/payroll/, permissions: ['finance.reports'] },
-    { name: 'Inventario', href: '/inventory', icon: Package, pattern: /^\/inventory/, permissions: ['inventory.view'] },
-    { name: 'Laboratorio', href: '/lab', icon: FlaskConical, pattern: /^\/lab/, permissions: ['lab.view'] },
-    { name: 'CRM', href: '/crm', icon: Megaphone, pattern: /^\/crm/, permissions: ['crm.view'] },
-    { name: 'Analítica', href: '/analytics', icon: BarChart3, pattern: /^\/analytics/, permissions: ['finance.reports'] },
-    { name: 'Usuarios', href: '/users', icon: ShieldCheck, pattern: /^\/users/, permissions: ['users.view'] },
-].filter((item) => canAny(item.permissions)))
+const navGroups = computed(() => [
+    { label: 'Inicio', items: [
+        { name: 'Dashboard', href: '/dashboard', icon: LayoutDashboard, pattern: /^\/dashboard/ },
+    ] },
+    { label: 'Atención clínica', items: [
+        { name: 'Agenda', href: '/appointments', icon: Calendar, pattern: /^\/appointments/, permissions: ['appointments.view'] },
+        { name: 'Pacientes', href: '/patients', icon: Users, pattern: /^\/patients/, permissions: ['patients.view'] },
+        { name: 'Clínica', href: '/encounters', icon: Stethoscope, pattern: /^\/(encounters|odontogram)/, permissions: ['clinical.view', 'odontogram.view'] },
+    ] },
+    { label: 'Comercial', items: [
+        { name: 'Presupuestos', href: '/quotes', icon: Briefcase, pattern: /^\/(quotes|treatment-plans)/, permissions: ['quotes.view'] },
+        { name: 'Servicios y tarifas', href: '/insurance-coverages', icon: ShieldCheck, pattern: /^\/(insurance-coverages|procedures)/, permissions: ['quotes.view', 'settings.view'] },
+        { name: 'CRM', href: '/crm', icon: Megaphone, pattern: /^\/crm/, permissions: ['crm.view'] },
+    ] },
+    { label: 'Finanzas', items: [
+        { name: 'Facturas', href: '/billing/invoices', icon: ReceiptText, pattern: /^\/(billing\/invoices|charges|payments)/, permissions: ['payments.view', 'finance.view'] },
+        { name: 'Caja', href: '/cash-registers', icon: Wallet, pattern: /^\/cash-registers/, permissions: ['cash.view', 'payments.view', 'finance.view'] },
+        { name: 'Cuentas por cobrar', href: '/billing/aging-receivables', icon: Wallet, pattern: /^\/billing\/aging-receivables/, permissions: ['finance.reports'] },
+        { name: 'Nómina', href: '/payroll', icon: Landmark, pattern: /^\/payroll/, permissions: ['finance.reports'] },
+        { name: 'Analítica', href: '/analytics', icon: BarChart3, pattern: /^\/analytics/, permissions: ['finance.reports'] },
+    ] },
+    { label: 'Operaciones', items: [
+        { name: 'Inventario', href: '/inventory', icon: Package, pattern: /^\/inventory/, permissions: ['inventory.view'] },
+        { name: 'Laboratorio', href: '/lab', icon: FlaskConical, pattern: /^\/lab/, permissions: ['lab.view'] },
+        { name: 'Usuarios', href: '/users', icon: ShieldCheck, pattern: /^\/users/, permissions: ['users.view'] },
+    ] },
+].map((group) => ({ ...group, items: group.items.filter((item) => canAny('permissions' in item ? item.permissions as string[] : [])) })).filter((group) => group.items.length > 0))
 
 function isActive(item: { pattern: RegExp }) {
     return item.pattern.test(currentPath.value)
@@ -185,13 +197,18 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
             </div>
 
             <!-- Navigation Links -->
-            <ul class="flex-1 px-3 flex flex-col gap-1 overflow-y-auto">
-                <li v-for="item in navItems" :key="item.href">
+            <div class="flex-1 space-y-4 overflow-y-auto px-3 pb-3">
+              <section v-for="group in navGroups" :key="group.label" :aria-label="group.label">
+                <h2 class="mb-1 px-3.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#98A2B3]">{{ group.label }}</h2>
+                <ul class="space-y-1">
+                  <li v-for="item in group.items" :key="item.href">
                     <Link 
                         :href="appUrl(item.href)"
+                        prefetch="hover"
+                        cache-for="30s"
                         :aria-current="isActive(item) ? 'page' : undefined"
                         :class="[
-                            'relative flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-all duration-150',
+                            'relative flex items-center gap-3 px-3.5 py-2 rounded-md text-sm font-medium transition-colors',
                             isActive(item) 
                                 ? 'bg-[#E6F4F1] text-[#005C55] font-bold shadow-xs'
                                 : 'text-[#505F76] hover:bg-[#F1F5F9] hover:text-[#131B2E]'
@@ -201,8 +218,10 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                         <component :is="item.icon" class="w-4 h-4 shrink-0" />
                         <span>{{ item.name }}</span>
                     </Link>
-                </li>
-            </ul>
+                  </li>
+                </ul>
+              </section>
+            </div>
 
             <!-- Settings & Bottom Action -->
             <div class="px-3 pt-3 border-t border-[#E2E8F0] mt-auto">
@@ -350,12 +369,17 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
             <div v-if="isMobileMenuOpen" id="mobile-navigation" class="fixed inset-x-0 bottom-0 top-16 z-50 md:hidden">
                 <button type="button" class="absolute inset-0 bg-[#0F172A]/35" aria-label="Cerrar menú" @click="closeMobileMenu" />
                 <nav class="absolute inset-y-0 left-0 flex w-[min(320px,calc(100%-3rem))] flex-col overflow-y-auto bg-white px-4 py-4 shadow-[8px_0_24px_rgba(15,23,42,0.18)]">
-                    <div class="space-y-1">
-                        <Link
-                            v-for="item in navItems"
+                    <div class="space-y-4">
+                      <section v-for="group in navGroups" :key="group.label" :aria-label="group.label">
+                        <h2 class="mb-1 px-3 text-[10px] font-bold uppercase tracking-[0.12em] text-[#98A2B3]">{{ group.label }}</h2>
+                        <div class="space-y-1">
+                          <Link
+                            v-for="item in group.items"
                             :key="item.href"
                             :aria-current="isActive(item) ? 'page' : undefined"
                             :href="appUrl(item.href)"
+                            prefetch="hover"
+                            cache-for="30s"
                             :class="[
                                 'relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium',
                                 isActive(item) ? 'bg-[#E6F4F1] text-[#005C55] font-bold shadow-xs' : 'text-[#505F76] hover:bg-[#F1F5F9]'
@@ -365,7 +389,9 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                             <span v-if="isActive(item)" aria-hidden="true" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#005C55]" />
                             <component :is="item.icon" class="w-4 h-4" />
                             <span>{{ item.name }}</span>
-                        </Link>
+                          </Link>
+                        </div>
+                      </section>
                     </div>
                     <button
                         class="mt-auto flex w-full items-center gap-3 border-t border-[#E2E8F0] px-3 py-4 text-left text-sm text-[#BA1A1A]"

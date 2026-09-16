@@ -14,7 +14,7 @@ defineProps<{ patient: Patient; quotes: Quote[] }>()
 
 const money = (value: number) => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(value || 0)
 const date = (value: string | null) => value ? new Intl.DateTimeFormat('es-DO', { dateStyle: 'medium' }).format(new Date(value)) : 'Sin vencimiento'
-const statusLabel = (status: string) => ({ draft: 'Borrador', approved: 'Aprobado', rejected: 'Rechazado', expired: 'Vencido' } as Record<string, string>)[status] || status
+const statusLabel = (status: string) => ({ draft: 'Borrador', presented: 'Presentado', approved: 'Aprobado', partially_approved: 'Aprobación parcial', rejected: 'Rechazado', expired: 'Vencido', converted: 'Convertido a plan' } as Record<string, string>)[status] || status
 </script>
 
 <template>

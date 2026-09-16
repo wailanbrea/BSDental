@@ -7,6 +7,7 @@ use App\Platform\Tenancy\Models\ClinicProfile;
 use App\Platform\Tenancy\TenantContext;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -70,14 +71,16 @@ class HandleInertiaRequests extends Middleware
                     return null;
                 }
 
-                $profile = ClinicProfile::query()->first(['clinic_name', 'trade_name']);
+                $tenant = $context->requireCurrent();
 
-                return [
-                    'name' => $profile !== null
-                        ? $profile->clinic_name
-                        : $context->requireCurrent()->name,
-                    'trade_name' => $profile !== null ? $profile->trade_name : null,
-                ];
+                return Cache::remember("inertia:clinic:{$tenant->id}", 60, function () use ($tenant): array {
+                    $profile = ClinicProfile::query()->first(['clinic_name', 'trade_name']);
+
+                    return [
+                        'name' => $profile !== null ? $profile->clinic_name : $tenant->name,
+                        'trade_name' => $profile?->trade_name,
+                    ];
+                });
             },
             'notifications' => function (): array {
                 if (! app(TenantContext::class)->check()) {
@@ -89,21 +92,18 @@ class HandleInertiaRequests extends Middleware
                     return ['items' => [], 'unread_count' => 0];
                 }
 
-                $query = UserNotification::query()->where('user_id', $userId);
+                $tenantId = app(TenantContext::class)->requireCurrent()->id;
 
-                return [
-                    'items' => (clone $query)->latest()->limit(6)->get([
-                        'id',
-                        'type',
-                        'severity',
-                        'title',
-                        'message',
-                        'action_url',
-                        'read_at',
-                        'created_at',
-                    ]),
-                    'unread_count' => (clone $query)->whereNull('read_at')->count(),
-                ];
+                return Cache::remember("inertia:notifications:{$tenantId}:{$userId}", 5, function () use ($userId): array {
+                    $query = UserNotification::query()->where('user_id', $userId);
+
+                    return [
+                        'items' => (clone $query)->latest()->limit(6)->get([
+                            'id', 'type', 'severity', 'title', 'message', 'action_url', 'read_at', 'created_at',
+                        ]),
+                        'unread_count' => (clone $query)->whereNull('read_at')->count(),
+                    ];
+                });
             },
             'flash' => [
                 'success' => fn (): mixed => $request->session()->get('success'),

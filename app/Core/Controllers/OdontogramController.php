@@ -7,12 +7,14 @@ use App\Core\Models\OdontogramEntry;
 use App\Core\Models\Patient;
 use App\Core\Models\PeriodontalExam;
 use App\Core\Models\PeriodontalMeasurement;
+use App\Core\Models\QuoteItem;
 use App\Core\Services\OdontogramService;
 use App\Http\Controllers\Controller;
 use App\Platform\Security\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -48,6 +50,26 @@ class OdontogramController extends Controller
             ->latest()
             ->get();
 
+        $plannedTreatments = QuoteItem::with(['procedure:id,name,code', 'quote:id,quote_number,status', 'treatmentPlanItem:id,quote_item_id,treatment_plan_id,status,completed_at'])
+            ->whereNotNull('tooth_number')
+            ->whereHas('quote', fn ($query) => $query
+                ->where('patient_id', $patient->id)
+                ->whereNotIn('status', ['rejected', 'expired']))
+            ->latest()
+            ->get()
+            ->map(fn (QuoteItem $item) => [
+                'id' => $item->id,
+                'tooth_number' => $item->tooth_number,
+                'surface' => $item->surface,
+                'procedure' => $item->procedure,
+                'quote' => $item->quote,
+                'treatment_plan_id' => $item->treatmentPlanItem?->treatment_plan_id,
+                'treatment_status' => $item->treatmentPlanItem?->status,
+                'lifecycle_state' => $item->treatmentPlanItem?->status === 'completed'
+                    ? 'completed'
+                    : (in_array($item->quote->status, ['approved', 'partially_approved', 'converted'], true) ? 'approved' : 'planned'),
+            ]);
+
         return Inertia::render('Clinic/Odontogram/Show', [
             'patient' => $patient,
             'odontogram' => $odontogram,
@@ -55,6 +77,7 @@ class OdontogramController extends Controller
             'entries' => $entries,
             'periodontalExam' => $periodontalExam,
             'dentalFiles' => $dentalFiles,
+            'plannedTreatments' => $plannedTreatments,
         ]);
     }
 
@@ -67,9 +90,15 @@ class OdontogramController extends Controller
         $odontogram = $this->odontogramService->getOrCreateForPatient($patientId);
 
         $validated = $request->validate([
-            'tooth_number' => ['required', 'integer', Rule::in($this->validFdiToothNumbers())],
-            'surface' => ['nullable', 'string', 'required_without:surfaces', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
-            'surfaces' => ['nullable', 'array', 'required_without:surface', 'min:1'],
+            'tooth_number' => ['nullable', 'required_without_all:tooth_numbers,tooth_selections', 'integer', Rule::in($this->validFdiToothNumbers())],
+            'tooth_numbers' => ['nullable', 'required_without_all:tooth_number,tooth_selections', 'array', 'min:1', 'max:32'],
+            'tooth_numbers.*' => ['required', 'integer', 'distinct', Rule::in($this->validFdiToothNumbers())],
+            'tooth_selections' => ['nullable', 'array', 'min:1', 'max:32'],
+            'tooth_selections.*.tooth_number' => ['required', 'integer', 'distinct', Rule::in($this->validFdiToothNumbers())],
+            'tooth_selections.*.surfaces' => ['required', 'array', 'min:1', 'max:5'],
+            'tooth_selections.*.surfaces.*' => ['required', 'string', 'distinct', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
+            'surface' => ['nullable', 'string', 'required_without_all:surfaces,tooth_selections', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
+            'surfaces' => ['nullable', 'array', 'required_without_all:surface,tooth_selections', 'min:1'],
             'surfaces.*' => ['string', 'distinct', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
             'condition' => ['required', 'string', 'in:caries,restored_composite,restored_amalgam,crown,endodontic,missing,implant,prosthesis,sealant,fracture,healthy'],
             'entry_type' => ['nullable', 'string', 'in:finding,diagnosis,procedure,device,anatomical_state'],
@@ -86,9 +115,22 @@ class OdontogramController extends Controller
             'amendment_reason' => ['nullable', 'required_with:supersedes_entry_id', 'string', 'min:5', 'max:500'],
         ]);
 
+        $toothSelections = $validated['tooth_selections'] ?? array_map(
+            fn (int $toothNumber): array => [
+                'tooth_number' => $toothNumber,
+                'surfaces' => $validated['surfaces'] ?? [$validated['surface']],
+            ],
+            $validated['tooth_numbers'] ?? [$validated['tooth_number']]
+        );
+        $toothNumbers = array_column($toothSelections, 'tooth_number');
+
+        if (count($toothNumbers) > 1 && ! empty($validated['supersedes_entry_id'])) {
+            return back()->withErrors(['supersedes_entry_id' => 'Las correcciones solo pueden aplicarse a una pieza a la vez.']);
+        }
+
         if (! empty($validated['supersedes_entry_id'])) {
             $superseded = OdontogramEntry::where('odontogram_id', $odontogram->id)
-                ->where('tooth_number', $validated['tooth_number'])
+                ->where('tooth_number', $toothNumbers[0])
                 ->findOrFail($validated['supersedes_entry_id']);
 
             if ($superseded->corrections()->exists()) {
@@ -98,23 +140,32 @@ class OdontogramController extends Controller
 
         $userId = Auth::guard('web')->id();
 
-        $entry = $this->odontogramService->recordClinicalEntry(
-            $odontogram,
-            $validated,
-            $userId ? (string) $userId : null
-        );
+        DB::transaction(function () use ($odontogram, $validated, $toothSelections, $userId, $patient): void {
+            foreach ($toothSelections as $selection) {
+                $toothNumber = $selection['tooth_number'];
+                $entry = $this->odontogramService->recordClinicalEntry(
+                    $odontogram,
+                    [...$validated, 'tooth_number' => $toothNumber, 'surfaces' => $selection['surfaces']],
+                    $userId ? (string) $userId : null
+                );
 
-        $this->auditLogger->logTenant('odontogram.entry_created', 'OdontogramEntry', $entry->id, [
-            'patient_id' => $patient->id,
-            'tooth_number' => $entry->tooth_number,
-            'condition' => $entry->condition,
-            'surface' => $entry->surface,
-            'surfaces' => $entry->surfaces,
-            'entry_type' => $entry->entry_type,
-            'lifecycle_state' => $entry->lifecycle_state,
-        ]);
+                $this->auditLogger->logTenant('odontogram.entry_created', 'OdontogramEntry', $entry->id, [
+                    'patient_id' => $patient->id,
+                    'tooth_number' => $entry->tooth_number,
+                    'condition' => $entry->condition,
+                    'surface' => $entry->surface,
+                    'surfaces' => $entry->surfaces,
+                    'entry_type' => $entry->entry_type,
+                    'lifecycle_state' => $entry->lifecycle_state,
+                ]);
+            }
+        });
 
-        return redirect()->back()->with('success', "Pieza {$entry->tooth_number} actualizada ({$entry->condition}).");
+        $message = count($toothNumbers) === 1
+            ? "Pieza {$toothNumbers[0]} actualizada ({$validated['condition']})."
+            : count($toothNumbers)." piezas actualizadas ({$validated['condition']}).";
+
+        return redirect()->back()->with('success', $message);
     }
 
     public function storePeriodontalMeasurements(Request $request, string $patientId): RedirectResponse

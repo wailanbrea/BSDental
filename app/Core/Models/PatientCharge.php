@@ -55,6 +55,10 @@ class PatientCharge extends Model
         'adjusted_amount',
         'balance_due',
         'status',
+        'insurance_claim_status',
+        'insurance_claim_reference',
+        'insurance_submitted_at',
+        'insurance_paid_at',
         'due_date',
         'created_by_user_id',
     ];
@@ -69,6 +73,8 @@ class PatientCharge extends Model
             'adjusted_amount' => 'float',
             'balance_due' => 'float',
             'due_date' => 'date',
+            'insurance_submitted_at' => 'datetime',
+            'insurance_paid_at' => 'datetime',
         ];
     }
 

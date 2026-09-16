@@ -2,6 +2,7 @@
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
+import { statusLabel } from '@/lib/status'
 import { computed, ref } from 'vue'
 import { ArrowLeft, CreditCard, ExternalLink, FileText, Link2, Plus, RotateCcw, Trash2, X } from 'lucide-vue-next'
 
@@ -340,7 +341,7 @@ function submitCharge() {
                                 <span class="font-mono font-bold text-[#005C55] text-sm">{{ pay.payment_number }}</span>
                                 <span class="font-bold text-[#131B2E] text-sm">{{ formatMoney(pay.total_amount) }}</span>
                                 <span class="px-2 py-0.5 bg-white border border-[#E2E8F0] text-[#505F76] rounded text-[10px] uppercase font-bold">
-                                    {{ pay.status }}
+                                    {{ statusLabel(pay.status) }}
                                 </span>
                             </div>
                             <div class="text-[11px] text-[#505F76] mt-0.5 font-mono">{{ pay.paid_at }}</div>

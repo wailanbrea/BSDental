@@ -66,6 +66,7 @@ class Quote extends Model
     protected $fillable = [
         'id',
         'patient_id',
+        'target_treatment_plan_id',
         'prospect_first_name',
         'prospect_last_name',
         'prospect_phone',
@@ -142,5 +143,11 @@ class Quote extends Model
     public function treatmentPlan(): HasOne
     {
         return $this->hasOne(TreatmentPlan::class, 'quote_id');
+    }
+
+    /** Plan that will receive this supplementary quote after approval. */
+    public function targetTreatmentPlan(): BelongsTo
+    {
+        return $this->belongsTo(TreatmentPlan::class, 'target_treatment_plan_id');
     }
 }

@@ -6,6 +6,7 @@ use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 /**
  * @property string $id
@@ -52,6 +53,7 @@ class QuoteItem extends Model
         'id',
         'quote_id',
         'clinical_plan_item_id',
+        'odontogram_entry_id',
         'procedure_id',
         'tooth_number',
         'surface',
@@ -62,6 +64,9 @@ class QuoteItem extends Model
         'subtotal',
         'tax',
         'total',
+        'insurance_provider_name',
+        'insurance_coverage',
+        'patient_responsibility',
         'is_approved',
     ];
 
@@ -81,6 +86,8 @@ class QuoteItem extends Model
             'subtotal' => 'float',
             'tax' => 'float',
             'total' => 'float',
+            'insurance_coverage' => 'float',
+            'patient_responsibility' => 'float',
             'is_approved' => 'boolean',
         ];
     }
@@ -99,6 +106,16 @@ class QuoteItem extends Model
     public function clinicalPlanItem(): BelongsTo
     {
         return $this->belongsTo(ClinicalPlanItem::class);
+    }
+
+    public function odontogramEntry(): BelongsTo
+    {
+        return $this->belongsTo(OdontogramEntry::class);
+    }
+
+    public function treatmentPlanItem(): HasOne
+    {
+        return $this->hasOne(TreatmentPlanItem::class);
     }
 
     /**

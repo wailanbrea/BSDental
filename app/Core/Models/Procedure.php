@@ -92,4 +92,9 @@ class Procedure extends Model
     {
         return $this->hasMany(ProcedureMaterialRule::class);
     }
+
+    public function coverages(): HasMany
+    {
+        return $this->hasMany(InsuranceProcedureCoverage::class);
+    }
 }

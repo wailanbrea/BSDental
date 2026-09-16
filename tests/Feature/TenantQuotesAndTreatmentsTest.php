@@ -8,6 +8,8 @@ use App\Core\Models\ClinicalPlanItem;
 use App\Core\Models\Employee;
 use App\Core\Models\Patient;
 use App\Core\Models\PatientMedicalHistory;
+use App\Core\Models\Odontogram;
+use App\Core\Models\OdontogramEntry;
 use App\Core\Models\PayrollRun;
 use App\Core\Models\Procedure;
 use App\Core\Models\ProcedureCategory;
@@ -344,6 +346,85 @@ test('[GATE QUO] Quote items only accept valid permanent and primary FDI tooth n
 
     app(TenantContext::class)->makeCurrent($this->tenant);
     expect(Quote::where('patient_id', $this->patient->id)->count())->toBe(0);
+});
+
+test('[GATE QUO] Odontogram selections remain linked to their quote items and appear as planned treatment', function () {
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $this->actingAs($this->user, 'web');
+
+    $odontogram = Odontogram::create(['patient_id' => $this->patient->id, 'type' => 'adult']);
+    $entry = OdontogramEntry::create([
+        'odontogram_id' => $odontogram->id,
+        'tooth_number' => 16,
+        'surface' => 'occlusal_incisal',
+        'surfaces' => ['occlusal_incisal'],
+        'condition' => 'caries',
+        'entry_type' => 'diagnosis',
+        'lifecycle_state' => 'initial_diagnosis',
+        'recorded_at' => now(),
+    ]);
+
+    $this->post("http://presupuestos.bsdental.test/patients/{$this->patient->id}/quotes", [
+        'alternative_name' => 'Tratamiento desde odontograma',
+        'items' => [[
+            'procedure_id' => $this->procResina->id,
+            'tooth_number' => 16,
+            'surface' => 'occlusal_incisal',
+            'odontogram_entry_id' => $entry->id,
+            'quantity' => 1,
+        ]],
+    ])->assertRedirect();
+
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $quote = Quote::where('patient_id', $this->patient->id)->firstOrFail();
+    expect($quote->items()->firstOrFail()->odontogram_entry_id)->toBe($entry->id);
+
+    $this->get("http://presupuestos.bsdental.test/patients/{$this->patient->id}/odontogram")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('plannedTreatments.0.tooth_number', 16)
+            ->where('plannedTreatments.0.lifecycle_state', 'planned')
+            ->where('plannedTreatments.0.quote.id', $quote->id));
+});
+
+test('[GATE QUO] New findings can extend an open quote or the same active treatment plan', function () {
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $this->actingAs($this->user, 'web');
+
+    $this->post("http://presupuestos.bsdental.test/patients/{$this->patient->id}/quotes", [
+        'alternative_name' => 'Plan integral',
+        'items' => [['procedure_id' => $this->procResina->id, 'tooth_number' => 16, 'quantity' => 1]],
+    ])->assertRedirect();
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $quote = Quote::firstOrFail();
+
+    $this->post("http://presupuestos.bsdental.test/patients/{$this->patient->id}/quotes", [
+        'alternative_name' => 'Ampliación',
+        'destination' => "quote:{$quote->id}",
+        'items' => [['procedure_id' => $this->procLimpieza->id, 'tooth_number' => 21, 'quantity' => 1]],
+    ])->assertRedirect(route('clinic.quotes.show', $quote->id));
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    expect(Quote::count())->toBe(1)
+        ->and($quote->fresh()->version)->toBe(2)
+        ->and($quote->items()->count())->toBe(2);
+
+    $this->post("http://presupuestos.bsdental.test/quotes/{$quote->id}/approve")->assertRedirect();
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $plan = TreatmentPlan::where('quote_id', $quote->id)->firstOrFail();
+
+    $this->post("http://presupuestos.bsdental.test/patients/{$this->patient->id}/quotes", [
+        'alternative_name' => 'Hallazgo posterior',
+        'destination' => "plan:{$plan->id}",
+        'items' => [['procedure_id' => $this->procResina->id, 'tooth_number' => 22, 'quantity' => 1]],
+    ])->assertRedirect();
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $supplement = Quote::where('target_treatment_plan_id', $plan->id)->firstOrFail();
+
+    $this->post("http://presupuestos.bsdental.test/quotes/{$supplement->id}/approve")->assertRedirect(route('clinic.treatment_plans.show', $plan->id));
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    expect(TreatmentPlan::where('patient_id', $this->patient->id)->count())->toBe(1)
+        ->and($plan->items()->count())->toBe(3)
+        ->and($supplement->fresh()->status)->toBe('converted');
 });
 
 test('[GATE QUO] A prospect quote becomes approvable only after creating its patient record', function () {

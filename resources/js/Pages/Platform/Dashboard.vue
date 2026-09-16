@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Head, router } from '@inertiajs/vue3';
 import { appUrl } from '@/lib/url'
+import { statusLabel } from '@/lib/status'
 import { 
     Activity, 
     LogOut, 
@@ -169,7 +170,7 @@ const logout = () => {
                                         }"
                                         class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border capitalize"
                                     >
-                                        {{ t.status }}
+                                        {{ statusLabel(t.status) }}
                                     </span>
                                 </td>
                                 <td class="px-6 py-4 text-right">

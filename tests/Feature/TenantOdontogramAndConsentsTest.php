@@ -330,6 +330,29 @@ test('[GATE ODO] Tooth matrix preserves independent visual state for each surfac
         ->and($matrix[16]['surfaces']['vestibular']['lifecycle_state'])->toBe('completed');
 });
 
+test('[GATE ODO] Multiple teeth accept independent surface selections', function () {
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $this->actingAs($this->user, 'web');
+
+    $this->post("http://odontograma.bsdental.test/patients/{$this->patient->id}/odontogram/entries", [
+        'tooth_selections' => [
+            ['tooth_number' => 11, 'surfaces' => ['mesial', 'vestibular']],
+            ['tooth_number' => 12, 'surfaces' => ['distal', 'occlusal_incisal']],
+        ],
+        'condition' => 'caries',
+        'entry_type' => 'diagnosis',
+        'clinical_status' => 'active',
+        'verification_status' => 'confirmed',
+        'lifecycle_state' => 'initial_diagnosis',
+    ])->assertRedirect();
+
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $odontogram = Odontogram::where('patient_id', $this->patient->id)->firstOrFail();
+
+    expect($odontogram->entries()->where('tooth_number', 11)->firstOrFail()->surfaces)->toBe(['mesial', 'vestibular'])
+        ->and($odontogram->entries()->where('tooth_number', 12)->firstOrFail()->surfaces)->toBe(['distal', 'occlusal_incisal']);
+});
+
 test('[GATE ODO] Periodontal chart stores six-site measurements and caries risk', function () {
     app(TenantContext::class)->makeCurrent($this->tenant);
     $this->actingAs($this->user, 'web');
