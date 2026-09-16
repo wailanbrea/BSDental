@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { activeClinicTheme } from '@/lib/theme'
 import VChart from 'vue-echarts'
 import { use } from 'echarts/core'
 import { BarChart, LineChart } from 'echarts/charts'
@@ -28,13 +29,20 @@ function formatMoney(amount: number): string {
     }).format(amount || 0)
 }
 
+const palette = computed(() => {
+    // Canvas charts need resolved colors rather than CSS variable expressions.
+    void activeClinicTheme.value
+    const styles = getComputedStyle(document.documentElement)
+    return [styles.getPropertyValue('--color-primary').trim(), styles.getPropertyValue('--color-primary-container').trim()]
+})
+
 const option = computed(() => ({
     animationDuration: 700,
     aria: {
         enabled: true,
         description: 'Comparison of production and collections during the last seven days.',
     },
-    color: ['#005C55', '#10B981'],
+    color: palette.value,
     grid: {
         top: 24,
         right: 12,
@@ -79,7 +87,7 @@ const option = computed(() => ({
             symbol: 'circle',
             symbolSize: 7,
             lineStyle: { width: 3 },
-            areaStyle: { color: 'rgba(16, 185, 129, 0.12)' },
+            areaStyle: { color: palette.value[1], opacity: 0.12 },
             emphasis: { focus: 'series' },
         },
     ],

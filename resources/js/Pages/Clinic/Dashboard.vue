@@ -180,7 +180,7 @@ function trendWidth(trend: string): string {
 function timelineTone(status: string): string {
     return {
         waiting: 'border-l-[#0047BF]',
-        confirmed: 'border-l-[#005C55]',
+        confirmed: 'border-l-primary',
         in_progress: 'border-l-amber-500',
         completed: 'border-l-emerald-500',
         cancelled: 'border-l-rose-500',
@@ -213,7 +213,7 @@ function getStatusBadge(status: string) {
         case 'waiting':
             return { label: 'En espera', class: 'bg-[#EAEDFF] text-[#0047BF] border-[#D0E1FB]' }
         case 'confirmed':
-            return { label: 'Confirmada', class: 'bg-[#A3FAEF]/30 text-[#005C55] border-[#80D5CB]' }
+            return { label: 'Confirmada', class: 'bg-primary-soft/30 text-primary border-primary-border' }
         case 'in_progress':
             return { label: 'En atención', class: 'bg-amber-100 text-amber-800 border-amber-300' }
         case 'completed':
@@ -260,9 +260,8 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                         <span 
                             class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border"
                             :class="{
-                                'bg-teal-50 text-[#005C55] border-teal-200': primaryRole === 'Owner',
+                                'bg-primary-subtle text-primary border-primary-border': primaryRole === 'Owner' || primaryRole === 'Cashier',
                                 'bg-amber-50 text-amber-800 border-amber-200': primaryRole === 'InventoryManager',
-                                'bg-emerald-50 text-emerald-800 border-emerald-200': primaryRole === 'Cashier',
                                 'bg-blue-50 text-blue-700 border-blue-200': primaryRole === 'Dentist',
                                 'bg-purple-50 text-purple-700 border-purple-200': primaryRole === 'Receptionist'
                             }"
@@ -288,14 +287,14 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                     <select 
                         v-if="branches.length > 1"
                         :value="selectedBranchId || ''"
-                        class="bg-white border border-[#BDC9C6] text-[#131B2E] rounded-lg px-3 py-1.5 text-xs font-medium focus:border-[#005C55] focus:ring-1 focus:ring-[#005C55] transition"
+                        class="bg-white border border-[#BDC9C6] text-[#131B2E] rounded-lg px-3 py-1.5 text-xs font-medium focus:border-primary focus:ring-1 focus:ring-primary transition"
                         @change="onBranchChange"
                     >
                         <option value="">Todas las Sedes</option>
                         <option v-for="b in branches" :key="b.id" :value="b.id">{{ b.name }}</option>
                     </select>
 
-                    <div class="px-3 py-1.5 bg-[#F2F3FF] text-[#005C55] border border-[#BDC9C6] rounded-lg text-xs font-bold flex items-center gap-1.5">
+                    <div class="px-3 py-1.5 bg-[#F2F3FF] text-primary border border-[#BDC9C6] rounded-lg text-xs font-bold flex items-center gap-1.5">
                         <Zap class="w-3 h-3" />
                         En vivo
                     </div>
@@ -308,10 +307,10 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
             <template v-if="primaryRole === 'InventoryManager' && inventoryData">
                 <!-- 4 Inventory KPIs -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-[#005C55] shadow-xs flex flex-col justify-between">
+                    <div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-primary shadow-xs flex flex-col justify-between">
                         <div class="flex justify-between items-start mb-2">
                             <span class="text-xs font-semibold text-[#505F76]">Insumos en Catálogo</span>
-                            <div class="w-8 h-8 rounded-lg bg-teal-50 text-[#005C55] flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-lg bg-primary-subtle text-primary flex items-center justify-center">
                                 <Package class="w-4 h-4" />
                             </div>
                         </div>
@@ -363,7 +362,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                     <AlertTriangle class="w-4 h-4 text-amber-600" />
                                     <h3 class="font-section-title text-[#131B2E]">Insumos con Stock Crítico (Requieren Compra)</h3>
                                 </div>
-                                <Link :href="appUrl('/inventory')" class="text-xs font-bold text-[#005C55] hover:underline flex items-center gap-1">
+                                <Link :href="appUrl('/inventory')" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
                                     Ver Todo en Inventario <ArrowRight class="w-3.5 h-3.5" />
                                 </Link>
                             </div>
@@ -393,7 +392,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                             </td>
                                             <td class="px-4 py-3 text-center font-mono text-[#505F76]">{{ item.min_stock }} {{ item.unit }}</td>
                                             <td class="px-4 py-3 text-right">
-                                                <Link :href="appUrl('/inventory')" class="text-xs font-bold text-[#005C55] hover:underline">
+                                                <Link :href="appUrl('/inventory')" class="text-xs font-bold text-primary hover:underline">
                                                     Reponer
                                                 </Link>
                                             </td>
@@ -455,17 +454,17 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                             <div class="grid grid-cols-2 gap-2.5">
                                 <Link 
                                     :href="appUrl('/inventory')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <Package class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <Package class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Ver Catálogo</span>
                                 </Link>
 
                                 <Link 
                                     :href="appUrl('/inventory')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <Boxes class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <Boxes class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Kardex General</span>
                                 </Link>
                             </div>
@@ -512,10 +511,10 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
             <template v-else-if="primaryRole === 'Cashier' && cashierData">
                 <!-- 4 Cashier KPIs -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-[#005C55] shadow-xs flex flex-col justify-between">
+                    <div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-primary shadow-xs flex flex-col justify-between">
                         <div class="flex justify-between items-start mb-2">
                             <span class="text-xs font-semibold text-[#505F76]">Estado de Caja</span>
-                            <div class="w-8 h-8 rounded-lg bg-teal-50 text-[#005C55] flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-lg bg-primary-subtle text-primary flex items-center justify-center">
                                 <CreditCard class="w-4 h-4" />
                             </div>
                         </div>
@@ -534,14 +533,14 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                         </div>
                     </div>
 
-                    <div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-emerald-500 shadow-xs flex flex-col justify-between">
+                    <div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-primary-container shadow-xs flex flex-col justify-between">
                         <div class="flex justify-between items-start mb-2">
                             <span class="text-xs font-semibold text-[#505F76]">Cobrado Hoy en Caja</span>
-                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-lg bg-primary-subtle text-primary-container flex items-center justify-center">
                                 <DollarSign class="w-4 h-4" />
                             </div>
                         </div>
-                        <span class="text-2xl font-bold text-emerald-700 font-data-tabular">{{ formatMoney(cashierData.collected_today) }}</span>
+                        <span class="text-2xl font-bold text-primary-container font-data-tabular">{{ formatMoney(cashierData.collected_today) }}</span>
                     </div>
 
                     <div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-amber-500 shadow-xs flex flex-col justify-between">
@@ -572,7 +571,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                         <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs overflow-hidden">
                             <div class="p-4 border-b border-[#E2E8F0] flex justify-between items-center bg-[#FAF8FF]">
                                 <h3 class="font-section-title text-[#131B2E]">Cobros y Recibos del Día</h3>
-                                <Link :href="appUrl('/cash-registers')" class="text-xs font-bold text-[#005C55] hover:underline">
+                                <Link :href="appUrl('/cash-registers')" class="text-xs font-bold text-primary hover:underline">
                                     Ver Arqueo
                                 </Link>
                             </div>
@@ -589,7 +588,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                     </thead>
                                     <tbody class="text-xs divide-y divide-[#E2E8F0]">
                                         <tr v-for="p in cashierData.recent_payments" :key="p.id" class="hover:bg-[#F8FAFC]">
-                                            <td class="px-4 py-3 font-mono font-bold text-[#005C55]">{{ p.receipt_number }}</td>
+                                            <td class="px-4 py-3 font-mono font-bold text-primary">{{ p.receipt_number }}</td>
                                             <td class="px-4 py-3 font-medium text-[#131B2E]">{{ p.patient_name }}</td>
                                             <td class="px-4 py-3 text-[#505F76]">{{ p.methods || 'Efectivo' }}</td>
                                             <td class="px-4 py-3 text-right font-bold text-[#131B2E] font-data-tabular">{{ formatMoney(p.total_amount) }}</td>
@@ -641,16 +640,16 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                             <div class="grid grid-cols-2 gap-2.5">
                                 <Link 
                                     :href="appUrl('/cash-registers')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <CreditCard class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <CreditCard class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Gestionar Cajas</span>
                                 </Link>
                                 <Link 
                                     :href="appUrl('/cash-registers')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <Wallet class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <Wallet class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Arqueo de Sesión</span>
                                 </Link>
                             </div>
@@ -668,7 +667,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                     <div class="bg-white rounded-xl p-4 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
                         <div class="flex justify-between items-start mb-2">
                             <span class="text-xs font-semibold text-[#505F76]">Mis Citas de Hoy</span>
-                            <div class="w-8 h-8 rounded-lg bg-teal-50 text-[#005C55] flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-lg bg-primary-subtle text-primary flex items-center justify-center">
                                 <Calendar class="w-4 h-4" />
                             </div>
                         </div>
@@ -713,7 +712,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                         <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs overflow-hidden">
                             <div class="p-4 border-b border-[#E2E8F0] flex justify-between items-center bg-[#FAF8FF]">
                                 <h3 class="font-section-title text-[#131B2E]">Mi Agenda Quirúrgica & Consultas</h3>
-                                <Link :href="appUrl('/appointments')" class="text-xs font-bold text-[#005C55] hover:underline">
+                                <Link :href="appUrl('/appointments')" class="text-xs font-bold text-primary hover:underline">
                                     Ver Calendario
                                 </Link>
                             </div>
@@ -742,7 +741,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                                 </span>
                                             </td>
                                             <td class="px-4 py-3 text-right">
-                                                <Link :href="`/patients/${a.patient_id}`" class="text-xs font-bold text-[#005C55] hover:underline">
+                                                <Link :href="`/patients/${a.patient_id}`" class="text-xs font-bold text-primary hover:underline">
                                                     Ficha 360
                                                 </Link>
                                             </td>
@@ -763,31 +762,31 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                             <div class="grid grid-cols-2 gap-2.5">
                                 <Link 
                                     :href="appUrl('/appointments')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <Calendar class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <Calendar class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Mi Agenda</span>
                                 </Link>
                                 <Link 
                                     :href="appUrl('/patients')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <Users class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <Users class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Pacientes</span>
                                 </Link>
                                 <Link 
                                     :href="appUrl('/encounters')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <FileText class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <FileText class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Evolución SOAP</span>
                                 </Link>
                                 <Link 
                                     v-if="can('lab.view')"
                                     :href="appUrl('/lab')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <FlaskConical class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <FlaskConical class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Órdenes Lab</span>
                                 </Link>
                             </div>
@@ -800,7 +799,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                 <div v-for="l in dentistData.my_lab_orders" :key="l.id" class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs">
                                     <div class="flex justify-between items-center">
                                         <span class="font-bold text-[#131B2E]">{{ l.patient_name }}</span>
-                                        <span class="font-mono text-[10px] text-[#005C55] font-bold">{{ l.order_number }}</span>
+                                        <span class="font-mono text-[10px] text-primary font-bold">{{ l.order_number }}</span>
                                     </div>
                                     <p class="text-[11px] text-[#505F76] mt-1">{{ l.work_type }} • {{ l.lab_name }}</p>
                                 </div>
@@ -820,32 +819,32 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                 <!-- 4 Top KPI Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                     <motion.div
-                        class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-[#005C55] shadow-xs flex flex-col justify-between"
+                        class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-primary shadow-xs flex flex-col justify-between"
                         :initial="{ opacity: 0, y: 12 }"
                         :animate="{ opacity: 1, y: 0 }"
                         :transition="{ ...panelTransition, delay: 0.06 }"
                     >
                         <div class="flex justify-between items-start mb-2">
                             <span class="text-xs font-semibold text-[#505F76]">Citas hoy</span>
-                            <div class="w-8 h-8 rounded-lg bg-[#F2F3FF] text-[#005C55] flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-lg bg-[#F2F3FF] text-primary flex items-center justify-center">
                                 <Calendar class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="flex items-baseline gap-2">
                             <span class="text-2xl font-bold text-[#131B2E] font-data-tabular">{{ kpis.appointments_today }}</span>
-                            <span class="flex items-center text-[#005C55] text-xs font-semibold">
+                            <span class="flex items-center text-primary text-xs font-semibold">
                                 <TrendingUp class="w-3.5 h-3.5 mr-0.5" /> {{ kpis.appointments_trend }}
                             </span>
                         </div>
-                        <div class="h-1.5 mt-4 rounded-full bg-[#E6F4F1] overflow-hidden" aria-hidden="true">
-                            <motion.div class="h-full rounded-full bg-[#005C55] origin-left" :style="{ width: trendWidth(kpis.appointments_trend) }" :initial="{ scaleX: 0 }" :animate="{ scaleX: 1 }" :transition="{ ...barTransition, delay: 0.2 }" />
+                        <div class="h-1.5 mt-4 rounded-full bg-primary-selected overflow-hidden" aria-hidden="true">
+                            <motion.div class="h-full rounded-full bg-primary origin-left" :style="{ width: trendWidth(kpis.appointments_trend) }" :initial="{ scaleX: 0 }" :animate="{ scaleX: 1 }" :transition="{ ...barTransition, delay: 0.2 }" />
                         </div>
                     </motion.div>
 
                     <motion.div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-[#0047BF] shadow-xs flex flex-col justify-between" :initial="{ opacity: 0, y: 12 }" :animate="{ opacity: 1, y: 0 }" :transition="{ ...panelTransition, delay: 0.15 }">
                         <div class="flex justify-between items-start mb-2">
                             <span class="text-xs font-semibold text-[#505F76]">Pacientes atendidos</span>
-                            <div class="w-8 h-8 rounded-lg bg-[#F2F3FF] text-[#005C55] flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-lg bg-[#F2F3FF] text-primary flex items-center justify-center">
                                 <UserCheck class="w-4 h-4" />
                             </div>
                         </div>
@@ -858,20 +857,20 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                         <div class="h-1.5 mt-4 rounded-full bg-[#E8EEFF] overflow-hidden" aria-hidden="true"><motion.div class="h-full rounded-full bg-[#0047BF] origin-left" :style="{ width: trendWidth(kpis.attended_trend) }" :initial="{ scaleX: 0 }" :animate="{ scaleX: 1 }" :transition="{ ...barTransition, delay: 0.29 }" /></div>
                     </motion.div>
 
-                    <motion.div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-emerald-500 shadow-xs flex flex-col justify-between" :initial="{ opacity: 0, y: 12 }" :animate="{ opacity: 1, y: 0 }" :transition="{ ...panelTransition, delay: 0.24 }">
+                    <motion.div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-primary-container shadow-xs flex flex-col justify-between" :initial="{ opacity: 0, y: 12 }" :animate="{ opacity: 1, y: 0 }" :transition="{ ...panelTransition, delay: 0.24 }">
                         <div class="flex justify-between items-start mb-2">
                             <span class="text-xs font-semibold text-[#505F76]">Cobrado neto hoy</span>
-                            <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                            <div class="w-8 h-8 rounded-lg bg-primary-subtle text-primary-container flex items-center justify-center">
                                 <CreditCard class="w-4 h-4" />
                             </div>
                         </div>
                         <div class="flex items-baseline gap-2">
                             <span class="text-2xl font-bold text-[#131B2E] font-data-tabular">{{ formatMoney(kpis.net_collected_today) }}</span>
-                            <span class="flex items-center text-emerald-700 text-xs font-semibold">
+                            <span class="flex items-center text-primary-container text-xs font-semibold">
                                 <TrendingUp class="w-3.5 h-3.5 mr-0.5" /> {{ kpis.collected_trend }}
                             </span>
                         </div>
-                        <div class="h-1.5 mt-4 rounded-full bg-emerald-100 overflow-hidden" aria-hidden="true"><motion.div class="h-full rounded-full bg-emerald-500 origin-left" :style="{ width: trendWidth(kpis.collected_trend) }" :initial="{ scaleX: 0 }" :animate="{ scaleX: 1 }" :transition="{ ...barTransition, delay: 0.38 }" /></div>
+                        <div class="h-1.5 mt-4 rounded-full bg-primary-selected overflow-hidden" aria-hidden="true"><motion.div class="h-full rounded-full bg-primary-subtle0 origin-left" :style="{ width: trendWidth(kpis.collected_trend) }" :initial="{ scaleX: 0 }" :animate="{ scaleX: 1 }" :transition="{ ...barTransition, delay: 0.38 }" /></div>
                     </motion.div>
 
                     <motion.div class="bg-white rounded-xl p-4 border border-[#E2E8F0] border-l-4 border-l-[#BA1A1A] shadow-xs flex flex-col justify-between" :initial="{ opacity: 0, y: 12 }" :animate="{ opacity: 1, y: 0 }" :transition="{ ...panelTransition, delay: 0.33 }">
@@ -895,10 +894,10 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                         <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs overflow-hidden">
                             <div class="p-4 border-b border-[#E2E8F0] flex justify-between items-center bg-[#FAF8FF]">
                                 <div class="flex items-center gap-2">
-                                    <Clock class="w-4 h-4 text-[#005C55]" />
+                                    <Clock class="w-4 h-4 text-primary" />
                                     <h3 class="font-section-title text-[#131B2E]">Agenda de hoy</h3>
                                 </div>
-                                <Link :href="appUrl('/appointments')" class="text-xs font-bold text-[#005C55] hover:underline flex items-center gap-1">
+                                <Link :href="appUrl('/appointments')" class="text-xs font-bold text-primary hover:underline flex items-center gap-1">
                                     Ver todo <ArrowRight class="w-3.5 h-3.5" />
                                 </Link>
                             </div>
@@ -926,7 +925,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                         >
                                             <td class="px-4 py-2 font-data-tabular font-bold text-[#131B2E]">{{ app.time }}</td>
                                             <td class="px-4 py-2 font-medium text-[#131B2E]">
-                                                <Link :href="`/patients/${app.patient_id}`" class="hover:text-[#005C55] hover:underline">
+                                                <Link :href="`/patients/${app.patient_id}`" class="hover:text-primary hover:underline">
                                                     {{ app.patient_name }}
                                                 </Link>
                                             </td>
@@ -959,11 +958,11 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                     <p class="text-xs text-[#505F76] mt-0.5">Últimos 7 días de actividad clínica</p>
                                 </div>
                                 <div class="flex items-center gap-4 text-xs font-semibold">
-                                    <span class="flex items-center gap-1.5 text-[#005C55]">
-                                        <span class="w-2.5 h-2.5 rounded-full bg-[#005C55]"></span> Producción
+                                    <span class="flex items-center gap-1.5 text-primary">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-primary"></span> Producción
                                     </span>
-                                    <span class="flex items-center gap-1.5 text-emerald-700">
-                                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Cobrado
+                                    <span class="flex items-center gap-1.5 text-primary-container">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-primary-subtle0"></span> Cobrado
                                     </span>
                                 </div>
                             </div>
@@ -977,12 +976,12 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                 >
                                     <div class="w-full h-36 bg-[#F8FAFC] rounded-lg flex items-end justify-center gap-1.5 p-1.5 border border-[#E2E8F0]">
                                         <div 
-                                            class="w-3 bg-[#005C55] rounded-t transition-all duration-300"
+                                            class="w-3 bg-primary rounded-t transition-all duration-300"
                                             :style="{ height: `${Math.min(100, Math.max(10, d.production / 10))}%` }"
                                             :title="`Producción: ${formatMoney(d.production)}`"
                                         ></div>
                                         <div 
-                                            class="w-3 bg-emerald-500 rounded-t transition-all duration-300"
+                                            class="w-3 bg-primary-subtle0 rounded-t transition-all duration-300"
                                             :style="{ height: `${Math.min(100, Math.max(10, d.collected / 10))}%` }"
                                             :title="`Cobrado: ${formatMoney(d.collected)}`"
                                         ></div>
@@ -1050,7 +1049,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                 <Link 
                                     v-if="can('appointments.create')"
                                     :href="appUrl('/appointments')" 
-                                    class="p-3 bg-[#005C55] text-white rounded-xl text-center flex flex-col items-center gap-1.5 transition group hover:bg-[#00504A]"
+                                    class="p-3 bg-primary text-white rounded-xl text-center flex flex-col items-center gap-1.5 transition group hover:bg-primary-hover"
                                 >
                                     <Calendar class="w-5 h-5 text-white group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-white">Nueva Cita</span>
@@ -1059,27 +1058,27 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                 <Link 
                                     v-if="can('patients.create')"
                                     :href="appUrl('/patients/create')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <Users class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <Users class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Nuevo Paciente</span>
                                 </Link>
 
                                 <Link 
                                     v-if="can('cash.open')"
                                     :href="appUrl('/cash-registers')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <CreditCard class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <CreditCard class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Abrir Caja</span>
                                 </Link>
 
                                 <Link 
                                     v-if="can('finance.reports')"
                                     :href="appUrl('/analytics')" 
-                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-[#005C55] rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
+                                    class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] hover:border-primary rounded-xl text-center flex flex-col items-center gap-1.5 transition group"
                                 >
-                                    <TrendingUp class="w-5 h-5 text-[#005C55] group-hover:scale-110 transition-transform" />
+                                    <TrendingUp class="w-5 h-5 text-primary group-hover:scale-110 transition-transform" />
                                     <span class="text-xs font-bold text-[#131B2E]">Analítica KPI</span>
                                 </Link>
                             </div>
@@ -1090,7 +1089,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
             <template v-else>
                 <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs p-6">
                     <div class="flex items-start gap-4">
-                        <div class="w-10 h-10 rounded-lg bg-[#F2F3FF] text-[#005C55] flex items-center justify-center shrink-0">
+                        <div class="w-10 h-10 rounded-lg bg-[#F2F3FF] text-primary flex items-center justify-center shrink-0">
                             <ShieldAlert class="w-5 h-5" />
                         </div>
                         <div class="space-y-3">
@@ -1099,7 +1098,7 @@ const currentDateFormatted = new Intl.DateTimeFormat('es-ES', {
                                 <p class="text-xs text-[#505F76] mt-1">Tu acceso esta limitado a los modulos autorizados para tu rol.</p>
                             </div>
                             <div class="flex flex-wrap gap-2">
-                                <Link v-if="can('lab.view')" :href="appUrl('/lab')" class="px-3 py-2 rounded-lg bg-[#F2F3FF] text-[#005C55] text-xs font-bold">
+                                <Link v-if="can('lab.view')" :href="appUrl('/lab')" class="px-3 py-2 rounded-lg bg-[#F2F3FF] text-primary text-xs font-bold">
                                     <FlaskConical class="w-4 h-4 inline mr-1" />
                                     Laboratorio
                                 </Link>

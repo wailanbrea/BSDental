@@ -74,7 +74,7 @@ function deleteProfessional(pro: Professional) {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="p-1.5 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                        <span class="p-1.5 bg-primary/10 text-primary rounded-lg">
                             <UserCheck class="w-5 h-5" />
                         </span>
                         <h1 class="font-display-md text-2xl font-bold text-[#131B2E]">
@@ -88,7 +88,7 @@ function deleteProfessional(pro: Professional) {
 
                 <div class="flex items-center gap-3">
                     <button
-                        class="flex items-center gap-1.5 px-3.5 py-2 bg-[#005C55] hover:bg-[#004742] text-white font-medium text-xs rounded-lg transition shadow-xs"
+                        class="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary-hover text-white font-medium text-xs rounded-lg transition shadow-xs"
                         @click="isCreating = true"
                     >
                         <Plus class="w-3.5 h-3.5" /> Nuevo Profesional
@@ -139,7 +139,7 @@ function deleteProfessional(pro: Professional) {
                             <span 
                                 v-for="spec in pro.specialties" 
                                 :key="spec.id" 
-                                class="px-2 py-0.5 text-xs bg-[#005C55]/10 text-[#005C55] border border-[#005C55]/20 rounded-md font-medium"
+                                class="px-2 py-0.5 text-xs bg-primary/10 text-primary border border-primary/20 rounded-md font-medium"
                             >
                                 {{ spec.name }}
                             </span>
@@ -156,7 +156,7 @@ function deleteProfessional(pro: Professional) {
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
-                            <span class="p-1 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                            <span class="p-1 bg-primary/10 text-primary rounded-lg">
                                 <Plus class="w-4 h-4" />
                             </span>
                             <h2 class="font-bold text-sm text-[#131B2E]">Registrar Odontólogo / Especialista</h2>
@@ -169,15 +169,15 @@ function deleteProfessional(pro: Professional) {
                     <form class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" @submit.prevent="submitCreate">
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Nombres *</label>
-                            <input v-model="form.first_name" type="text" required placeholder="Ej. Carlos" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="form.first_name" type="text" required placeholder="Ej. Carlos" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Apellidos *</label>
-                            <input v-model="form.last_name" type="text" required placeholder="Ej. Mendoza" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="form.last_name" type="text" required placeholder="Ej. Mendoza" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Número de Colegiatura / Matrícula</label>
-                            <input v-model="form.license_number" type="text" placeholder="Ej. COL-8921" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="form.license_number" type="text" placeholder="Ej. COL-8921" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Color Identificador en Agenda</label>
@@ -185,19 +185,19 @@ function deleteProfessional(pro: Professional) {
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Teléfono</label>
-                            <input v-model="form.phone" type="text" placeholder="+58 412 123-4567" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="form.phone" type="text" placeholder="+58 412 123-4567" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Correo Electrónico</label>
-                            <input v-model="form.email" type="email" placeholder="carlos.mendoza@clinica.com" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="form.email" type="email" placeholder="carlos.mendoza@clinica.com" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
 
                         <!-- Especialidades Checkboxes -->
                         <div class="sm:col-span-2 space-y-1">
                             <label class="block text-xs font-semibold text-[#505F76]">Especialidades</label>
                             <div class="flex flex-wrap gap-2 pt-1">
-                                <label v-for="spec in props.specialties" :key="spec.id" class="flex items-center gap-1.5 px-3 py-1.5 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-xs cursor-pointer hover:border-[#005C55]">
-                                    <input v-model="form.specialty_ids" type="checkbox" :value="spec.id" class="rounded border-[#BDC9C6] text-[#005C55] focus:ring-[#005C55]" />
+                                <label v-for="spec in props.specialties" :key="spec.id" class="flex items-center gap-1.5 px-3 py-1.5 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-xs cursor-pointer hover:border-primary">
+                                    <input v-model="form.specialty_ids" type="checkbox" :value="spec.id" class="rounded border-[#BDC9C6] text-primary focus:ring-primary" />
                                     <span class="text-[#131B2E] font-medium">{{ spec.name }}</span>
                                 </label>
                             </div>
@@ -207,8 +207,8 @@ function deleteProfessional(pro: Professional) {
                         <div class="sm:col-span-2 space-y-1">
                             <label class="block text-xs font-semibold text-[#505F76]">Sedes de Atención</label>
                             <div class="flex flex-wrap gap-2 pt-1">
-                                <label v-for="branch in props.branches" :key="branch.id" class="flex items-center gap-1.5 px-3 py-1.5 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-xs cursor-pointer hover:border-[#005C55]">
-                                    <input v-model="form.branch_ids" type="checkbox" :value="branch.id" class="rounded border-[#BDC9C6] text-[#005C55] focus:ring-[#005C55]" />
+                                <label v-for="branch in props.branches" :key="branch.id" class="flex items-center gap-1.5 px-3 py-1.5 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-xs cursor-pointer hover:border-primary">
+                                    <input v-model="form.branch_ids" type="checkbox" :value="branch.id" class="rounded border-[#BDC9C6] text-primary focus:ring-primary" />
                                     <span class="text-[#131B2E] font-medium">{{ branch.name }}</span>
                                 </label>
                             </div>
@@ -218,7 +218,7 @@ function deleteProfessional(pro: Professional) {
                             <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="isCreating = false">
                                 Cancelar
                             </button>
-                            <button type="submit" :disabled="form.processing" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                            <button type="submit" :disabled="form.processing" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                 Registrar Odontólogo
                             </button>
                         </div>

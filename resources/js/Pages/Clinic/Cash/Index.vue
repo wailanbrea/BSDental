@@ -177,7 +177,7 @@ function formatMoney(amount: number) {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]">
                 <div>
                     <h1 class="font-display-md text-2xl font-bold text-[#131B2E] flex items-center gap-2">
-                        <CreditCard class="w-6 h-6 text-[#005C55]" />
+                        <CreditCard class="w-6 h-6 text-primary" />
                         <span>Cajas & Sesiones de Arqueo</span>
                     </h1>
                     <p class="text-xs text-[#505F76] mt-1">
@@ -187,7 +187,7 @@ function formatMoney(amount: number) {
 
                 <div class="flex items-center gap-3">
                     <button
-                        class="flex items-center gap-2 px-4 py-2 bg-[#005C55] hover:bg-[#00504A] text-white font-semibold rounded-lg text-xs transition shadow-xs"
+                        class="flex items-center gap-2 px-4 py-2 bg-primary hover:bg-primary-hover text-white font-semibold rounded-lg text-xs transition shadow-xs"
                         @click="isOpenModal = true"
                     >
                         <Unlock class="w-4 h-4" /> Abrir Turno de Caja
@@ -211,7 +211,7 @@ function formatMoney(amount: number) {
                         :class="[
                             'p-5 rounded-xl border transition cursor-pointer flex flex-col justify-between shadow-xs',
                             focusedSession?.id === s.id 
-                                ? 'bg-[#F2F3FF] border-[#005C55] ring-2 ring-[#005C55]/20' 
+                                ? 'bg-primary-subtle border-primary ring-2 ring-primary/20'
                                 : 'bg-white border-[#E2E8F0] hover:border-[#BDC9C6]'
                         ]"
                         @click="selectSession(s)"
@@ -229,7 +229,7 @@ function formatMoney(amount: number) {
                                 </div>
                                 <div class="text-right">
                                     <span class="text-[10px] font-semibold text-[#505F76] uppercase block">Efectivo Esperado</span>
-                                    <span class="font-data-tabular text-xl font-bold text-[#005C55]">{{ formatMoney(s.expected_cash) }}</span>
+                                    <span class="font-data-tabular text-xl font-bold text-primary">{{ formatMoney(s.expected_cash) }}</span>
                                 </div>
                             </div>
 
@@ -248,7 +248,7 @@ function formatMoney(amount: number) {
                         <div class="mt-4 pt-3 border-t border-[#E2E8F0] flex justify-between items-center">
                             <button 
                                 type="button"
-                                class="px-2.5 py-1 text-xs font-semibold text-[#005C55] bg-[#A3FAEF]/30 hover:bg-[#A3FAEF]/60 rounded-md transition"
+                                class="px-2.5 py-1 text-xs font-semibold text-primary bg-primary-soft/30 hover:bg-primary-soft/60 rounded-md transition"
                                 @click.stop="isMovementModal = true; focusedSession = s"
                             >
                                 + Movimiento
@@ -343,7 +343,7 @@ function formatMoney(amount: number) {
                             </span>
                             <button 
                                 v-else
-                                class="px-3 py-1 bg-[#005C55] hover:bg-[#00504A] text-white text-xs font-semibold rounded-lg transition"
+                                class="px-3 py-1 bg-primary hover:bg-primary-hover text-white text-xs font-semibold rounded-lg transition"
                                 @click="openModalForRegister(reg.id)"
                             >
                                 Abrir Caja
@@ -384,7 +384,7 @@ function formatMoney(amount: number) {
                                     <!-- Reopen Action for closed sessions (FIN-01) -->
                                     <button 
                                         v-if="s.status === 'closed' && canReopen && !reg.active_session"
-                                        class="p-1.5 text-[#005C55] hover:bg-[#F2F3FF] rounded transition"
+                                        class="p-1.5 text-primary hover:bg-[#F2F3FF] rounded transition"
                                         title="Reapertura auditada de turno cerrado"
                                         @click="openReopenModalForSession(s)"
                                     >
@@ -405,7 +405,7 @@ function formatMoney(amount: number) {
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex justify-between items-center pb-2 border-b border-[#E2E8F0]">
                         <h3 class="font-section-title text-[#131B2E] flex items-center gap-2">
-                            <Unlock class="w-5 h-5 text-[#005C55]" />
+                            <Unlock class="w-5 h-5 text-primary" />
                             <span>Abrir Turno de Caja</span>
                         </h3>
                         <button class="text-[#505F76] hover:text-[#131B2E] font-bold text-lg" @click="isOpenModal = false">✕</button>
@@ -416,7 +416,7 @@ function formatMoney(amount: number) {
                             <label class="font-label-caps text-[#3E4947] block mb-1">Caja Seleccionada</label>
                             <select 
                                 v-model="selectedRegisterId"
-                                class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-xs text-[#131B2E] focus:outline-none focus:border-[#005C55]"
+                                class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-xs text-[#131B2E] focus:outline-none focus:border-primary"
                             >
                                 <option v-for="r in registers" :key="r.id" :value="r.id">{{ r.name }} ({{ r.branch?.name }})</option>
                             </select>
@@ -430,7 +430,7 @@ function formatMoney(amount: number) {
                                 step="0.01"
                                 min="0"
                                 required
-                                class="w-full px-3 py-2 bg-white border border-[#BDC9C6] rounded-lg text-sm font-data-tabular text-[#131B2E] focus:outline-none focus:border-[#005C55]"
+                                class="w-full px-3 py-2 bg-white border border-[#BDC9C6] rounded-lg text-sm font-data-tabular text-[#131B2E] focus:outline-none focus:border-primary"
                             />
                         </div>
 
@@ -445,7 +445,7 @@ function formatMoney(amount: number) {
                             <button 
                                 type="submit" 
                                 :disabled="openForm.processing"
-                                class="px-4 py-2 text-xs font-semibold text-white bg-[#005C55] hover:bg-[#00504A] rounded-lg transition shadow-xs"
+                                class="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition shadow-xs"
                             >
                                 {{ openForm.processing ? 'Abriendo...' : 'Confirmar Apertura' }}
                             </button>
@@ -488,7 +488,7 @@ function formatMoney(amount: number) {
                                 v-model="closeForm.closing_notes"
                                 rows="2"
                                 placeholder="Notas sobre diferencias o justificaciones de descuadre..."
-                                class="w-full px-3 py-2 bg-white border border-[#BDC9C6] rounded-lg text-xs text-[#131B2E] focus:outline-none focus:border-[#005C55]"
+                                class="w-full px-3 py-2 bg-white border border-[#BDC9C6] rounded-lg text-xs text-[#131B2E] focus:outline-none focus:border-primary"
                             ></textarea>
                         </div>
 
@@ -517,7 +517,7 @@ function formatMoney(amount: number) {
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex justify-between items-center pb-2 border-b border-[#E2E8F0]">
                         <h3 class="font-section-title text-[#131B2E] flex items-center gap-2">
-                            <Plus class="w-5 h-5 text-[#005C55]" />
+                            <Plus class="w-5 h-5 text-primary" />
                             <span>Registrar Movimiento Manual</span>
                         </h3>
                         <button class="text-[#505F76] hover:text-[#131B2E] font-bold text-lg" @click="isMovementModal = false">✕</button>
@@ -586,7 +586,7 @@ function formatMoney(amount: number) {
                             <button 
                                 type="submit" 
                                 :disabled="movementForm.processing"
-                                class="px-4 py-2 text-xs font-semibold text-white bg-[#005C55] hover:bg-[#00504A] rounded-lg transition shadow-xs"
+                                class="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition shadow-xs"
                             >
                                 Registrar Movimiento
                             </button>
@@ -600,7 +600,7 @@ function formatMoney(amount: number) {
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex justify-between items-center pb-2 border-b border-[#E2E8F0]">
                         <h3 class="font-section-title text-[#131B2E] flex items-center gap-2">
-                            <RotateCcw class="w-5 h-5 text-[#005C55]" />
+                            <RotateCcw class="w-5 h-5 text-primary" />
                             <span>Reapertura Auditada de Caja</span>
                         </h3>
                         <button class="text-[#505F76] hover:text-[#131B2E] font-bold text-lg" @click="isReopenModal = false">✕</button>
@@ -621,7 +621,7 @@ function formatMoney(amount: number) {
                                 minlength="10"
                                 maxlength="500"
                                 placeholder="Indique la justificación técnica o administrativa para reabrir esta sesión..."
-                                class="w-full px-3 py-2 bg-white border border-[#BDC9C6] rounded-lg text-xs text-[#131B2E] focus:outline-none focus:border-[#005C55]"
+                                class="w-full px-3 py-2 bg-white border border-[#BDC9C6] rounded-lg text-xs text-[#131B2E] focus:outline-none focus:border-primary"
                             ></textarea>
                             <p v-if="reopenForm.errors.reason" class="text-xs text-rose-600 mt-1">{{ reopenForm.errors.reason }}</p>
                         </div>
@@ -637,7 +637,7 @@ function formatMoney(amount: number) {
                             <button 
                                 type="submit" 
                                 :disabled="reopenForm.processing"
-                                class="px-4 py-2 text-xs font-semibold text-white bg-[#005C55] hover:bg-[#00504A] rounded-lg transition shadow-xs"
+                                class="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition shadow-xs"
                             >
                                 {{ reopenForm.processing ? 'Reabriendo...' : 'Confirmar Reapertura' }}
                             </button>

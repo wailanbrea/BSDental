@@ -574,12 +574,12 @@ watch(
   <Head :title="`Odontograma — ${patient.full_name}`" />
   <main class="space-y-5 bg-[#F8FAFC] p-4 text-[#131B2E] md:p-6">
     <nav class="flex flex-wrap items-center gap-2 text-xs text-[#64748B]">
-      <Link :href="appUrl('/patients')" class="hover:text-[#005C55]">Pacientes</Link><ChevronRight class="h-3.5 w-3.5" /><Link :href="appUrl(`/patients/${patient.id}`)" class="hover:text-[#005C55]">{{ patient.full_name }}</Link
+      <Link :href="appUrl('/patients')" class="hover:text-primary">Pacientes</Link><ChevronRight class="h-3.5 w-3.5" /><Link :href="appUrl(`/patients/${patient.id}`)" class="hover:text-primary">{{ patient.full_name }}</Link
       ><ChevronRight class="h-3.5 w-3.5" /><span class="font-semibold text-[#344054]">Odontograma</span>
     </nav>
     <header class="flex flex-col gap-4 border border-[#D8E0DE] bg-white p-4 shadow-[0_4px_12px_rgba(15,23,42,0.04)] lg:flex-row lg:items-center lg:justify-between">
       <div class="flex items-center gap-3">
-        <div class="grid h-12 w-12 shrink-0 place-items-center bg-[#D8ECE9] font-bold text-[#005C55]">
+        <div class="grid h-12 w-12 shrink-0 place-items-center bg-primary-selected font-bold text-primary">
           {{ patient.full_name.charAt(0) }}
         </div>
         <div>
@@ -604,10 +604,10 @@ watch(
       <div class="min-w-0 border border-[#D8E0DE] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)]">
         <header class="flex flex-col gap-3 border-b border-[#D8E0DE] bg-[#F7FAF9] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 class="flex items-center gap-2 text-sm font-bold"><Stethoscope class="h-4 w-4 text-[#005C55]" />Odontograma interactivo</h2>
+            <h2 class="flex items-center gap-2 text-sm font-bold"><Stethoscope class="h-4 w-4 text-primary" />Odontograma interactivo</h2>
             <p class="mt-0.5 text-xs text-[#64748B]">Haz clic en varias piezas para aplicarles el mismo registro. Pulsa otra vez para quitar una.</p>
           </div>
-          <div class="inline-flex w-fit border border-[#9AAEAA] bg-white p-0.5"><button type="button" class="h-8 px-3 text-xs font-semibold" :class="dentition === 'permanent' ? 'bg-[#005C55] text-white' : 'text-[#52615E]'" @click="switchDentition('permanent')">Permanente · 32</button><button type="button" class="h-8 px-3 text-xs font-semibold" :class="dentition === 'primary' ? 'bg-[#005C55] text-white' : 'text-[#52615E]'" @click="switchDentition('primary')">Temporal · 20</button></div>
+          <div class="inline-flex w-fit border border-[#9AAEAA] bg-white p-0.5"><button type="button" class="h-8 px-3 text-xs font-semibold" :class="dentition === 'permanent' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="switchDentition('permanent')">Permanente · 32</button><button type="button" class="h-8 px-3 text-xs font-semibold" :class="dentition === 'primary' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="switchDentition('primary')">Temporal · 20</button></div>
         </header>
         <div class="overflow-x-auto bg-[#FBFCFC] p-4 sm:p-6 lg:p-8">
           <OdontogramChart :matrix="matrix" :dentition="dentition" :selected-tooth="selectedTooth" :selected-teeth="selectedTeeth" :selected-surfaces-by-tooth="selectedSurfacesByTooth" :periodontal-by-tooth="periodontalByTooth" :treatment-status-by-tooth="treatmentStatusByTooth" @select="selectTooth" @select-surface="selectSurface" />
@@ -622,7 +622,7 @@ watch(
         <header class="border-b border-[#D8E0DE] p-4">
           <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">{{ selectedTeeth.length === 1 ? 'Pieza seleccionada' : `${selectedTeeth.length} piezas seleccionadas` }}</p>
           <div class="mt-2 flex flex-wrap gap-2">
-            <span v-for="tooth in selectedTeeth" :key="tooth" class="inline-flex h-8 items-center gap-1 border border-[#007D73] bg-[#D8ECE9] px-2 font-mono text-sm font-bold text-[#005C55]">
+            <span v-for="tooth in selectedTeeth" :key="tooth" class="inline-flex h-8 items-center gap-1 border border-primary-container bg-primary-selected px-2 font-mono text-sm font-bold text-primary">
               {{ tooth }}
               <small class="font-sans text-[9px] font-semibold">{{ surfacesForTooth(tooth).map((value) => surfaces.find((item) => item.value === value)?.short).join(' · ') }}</small>
               <button v-if="selectedTeeth.length > 1" type="button" class="grid h-5 w-5 place-items-center hover:bg-white" :aria-label="`Quitar pieza ${tooth}`" @click="removeSelectedTooth(tooth)"><X class="h-3.5 w-3.5" /></button>
@@ -650,7 +650,7 @@ watch(
               <span class="font-normal text-[#64748B]">· se aplican a las piezas seleccionadas</span>
             </legend>
             <div class="grid grid-cols-3 gap-2">
-              <button v-for="surface in surfaces" :key="surface.value" type="button" class="min-h-10 border px-2 py-1.5 text-xs font-semibold" :class="form.surfaces.includes(surface.value) ? 'border-[#005C55] bg-[#D8ECE9] text-[#005C55]' : 'border-[#BDC9C6] bg-white text-[#52615E]'" @click="toggleSurface(surface.value)">
+              <button v-for="surface in surfaces" :key="surface.value" type="button" class="min-h-10 border px-2 py-1.5 text-xs font-semibold" :class="form.surfaces.includes(surface.value) ? 'border-primary bg-primary-selected text-primary' : 'border-[#BDC9C6] bg-white text-[#52615E]'" @click="toggleSurface(surface.value)">
                 <span class="block font-mono font-bold">{{ surface.short }}</span
                 ><span class="text-[9px] font-normal">{{ surface.label }}</span>
               </button>
@@ -661,7 +661,7 @@ watch(
           </fieldset>
           <label class="block"
             ><span class="mb-1.5 block text-xs font-bold text-[#344054]">Condición clínica</span
-            ><select v-model="form.condition" class="h-10 w-full border border-[#9AAEAA] bg-white px-3 text-sm outline-none focus:border-[#005C55]">
+            ><select v-model="form.condition" class="h-10 w-full border border-[#9AAEAA] bg-white px-3 text-sm outline-none focus:border-primary">
               <option v-for="condition in conditions" :key="condition.value" :value="condition.value">
                 {{ condition.label }}
               </option>
@@ -697,7 +697,7 @@ watch(
           >
           <label class="block"
             ><span class="mb-1.5 block text-xs font-bold text-[#344054]">Estado asistencial</span
-            ><select v-model="form.lifecycle_state" class="h-10 w-full border border-[#9AAEAA] bg-white px-3 text-sm outline-none focus:border-[#005C55]">
+            ><select v-model="form.lifecycle_state" class="h-10 w-full border border-[#9AAEAA] bg-white px-3 text-sm outline-none focus:border-primary">
               <option v-for="state in lifecycleOptions" :key="state.value" :value="state.value">{{ state.label }} — {{ state.description }}</option>
             </select>
             <p v-if="form.errors.lifecycle_state" class="mt-1 text-xs text-[#B42318]">
@@ -705,13 +705,13 @@ watch(
             </p></label
           >
           <label class="block"
-            ><span class="mb-1.5 block text-xs font-bold text-[#344054]">Nota clínica</span><textarea v-model="form.notes" rows="3" maxlength="500" class="w-full border border-[#9AAEAA] px-3 py-2 text-sm outline-none placeholder:text-[#98A2B3] focus:border-[#005C55]" placeholder="Hallazgo, profundidad, material o conducta…"></textarea><span class="mt-1 block text-right font-mono text-[10px] text-[#98A2B3]">{{ form.notes.length }}/500</span>
+            ><span class="mb-1.5 block text-xs font-bold text-[#344054]">Nota clínica</span><textarea v-model="form.notes" rows="3" maxlength="500" class="w-full border border-[#9AAEAA] px-3 py-2 text-sm outline-none placeholder:text-[#98A2B3] focus:border-primary" placeholder="Hallazgo, profundidad, material o conducta…"></textarea><span class="mt-1 block text-right font-mono text-[10px] text-[#98A2B3]">{{ form.notes.length }}/500</span>
             <p v-if="form.errors.notes" class="mt-1 text-xs text-[#B42318]">
               {{ form.errors.notes }}
             </p></label
           >
           <div v-if="loadedEntry && selectedTeeth.length === 1" class="border border-[#D8E0DE] bg-[#FBFCFC] p-3">
-            <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold"><input :checked="amendmentMode" type="checkbox" class="h-4 w-4 accent-[#005C55]" @change="toggleAmendment" />Este registro corrige al último guardado</label
+            <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold"><input :checked="amendmentMode" type="checkbox" class="h-4 w-4 accent-primary" @change="toggleAmendment" />Este registro corrige al último guardado</label
             ><label v-if="amendmentMode" class="mt-3 block"
               ><span class="mb-1 block text-xs font-bold">Motivo de la corrección</span><textarea v-model="form.amendment_reason" rows="2" class="w-full border border-[#9AAEAA] px-2 py-1.5 text-xs" placeholder="Explique por qué se corrige el registro anterior"></textarea>
               <p v-if="form.errors.amendment_reason" class="mt-1 text-xs text-[#B42318]">
@@ -720,9 +720,9 @@ watch(
             >
           </div>
           <div class="flex items-start gap-2 border border-[#B2DDFF] bg-[#EFF8FF] p-3 text-[11px] leading-4 text-[#175CD3]"><ShieldCheck class="mt-0.5 h-4 w-4 shrink-0" /><span>Cada cambio crea una entrada histórica. Las correcciones conservan el registro original.</span></div>
-          <Link :href="quoteUrl" class="inline-flex min-h-10 w-full items-center justify-center gap-2 border border-[#007D73] bg-[#F1FAF8] px-4 py-2 text-center text-sm font-bold text-[#006B63]"><ReceiptText class="h-4 w-4 shrink-0" />Crear presupuesto para {{ selectedTeeth.length === 1 ? `pieza ${selectedTooth}` : `${selectedTeeth.length} piezas` }}</Link>
+          <Link :href="quoteUrl" class="inline-flex min-h-10 w-full items-center justify-center gap-2 border border-primary-container bg-primary-subtle px-4 py-2 text-center text-sm font-bold text-primary-container"><ReceiptText class="h-4 w-4 shrink-0" />Crear presupuesto para {{ selectedTeeth.length === 1 ? `pieza ${selectedTooth}` : `${selectedTeeth.length} piezas` }}</Link>
           <div class="flex gap-2">
-            <button type="button" class="inline-flex h-10 items-center justify-center gap-2 border border-[#9AAEAA] px-3 text-xs font-semibold text-[#52615E]" @click="resetForm"><RotateCcw class="h-3.5 w-3.5" />Limpiar</button><button type="submit" :disabled="form.processing" class="inline-flex h-10 flex-1 items-center justify-center gap-2 bg-[#005C55] px-4 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"><Save class="h-4 w-4" />{{ form.processing ? 'Guardando…' : selectedTeeth.length > 1 ? `Guardar en ${selectedTeeth.length} piezas` : 'Guardar registro' }}</button>
+            <button type="button" class="inline-flex h-10 items-center justify-center gap-2 border border-[#9AAEAA] px-3 text-xs font-semibold text-[#52615E]" @click="resetForm"><RotateCcw class="h-3.5 w-3.5" />Limpiar</button><button type="submit" :disabled="form.processing" class="inline-flex h-10 flex-1 items-center justify-center gap-2 bg-primary px-4 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"><Save class="h-4 w-4" />{{ form.processing ? 'Guardando…' : selectedTeeth.length > 1 ? `Guardar en ${selectedTeeth.length} piezas` : 'Guardar registro' }}</button>
           </div>
         </form>
       </aside>
@@ -739,21 +739,21 @@ watch(
             <option value="moderate">Moderado</option>
             <option value="high">Alto</option>
             <option value="extreme">Extremo</option></select
-          ><button type="submit" :disabled="riskForm.processing" class="mt-3 h-9 w-full bg-[#005C55] px-3 text-xs font-bold text-white">Actualizar riesgo</button>
+          ><button type="submit" :disabled="riskForm.processing" class="mt-3 h-9 w-full bg-primary px-3 text-xs font-bold text-white">Actualizar riesgo</button>
         </form>
         <section class="border border-[#D8E0DE] bg-white">
           <header class="border-b border-[#D8E0DE] p-4">
-            <h2 class="flex items-center gap-2 text-sm font-bold"><Images class="h-4 w-4 text-[#005C55]" />Imágenes de la pieza {{ selectedTooth }}</h2>
+            <h2 class="flex items-center gap-2 text-sm font-bold"><Images class="h-4 w-4 text-primary" />Imágenes de la pieza {{ selectedTooth }}</h2>
             <p class="mt-1 text-xs text-[#64748B]">Radiografías y fotografías vinculadas.</p>
           </header>
           <div v-if="selectedDentalFiles.length" class="divide-y divide-[#E4E7EC]">
             <a v-for="file in selectedDentalFiles" :key="file.id" :href="appUrl(`/patient-files/${file.id}/view`)" target="_blank" rel="noopener" class="flex items-center justify-between gap-3 p-3 text-xs hover:bg-[#F7FAF9]"
               ><span class="truncate font-semibold">{{ file.original_name }}</span
-              ><span class="shrink-0 text-[#006B63]">Ver →</span></a
+              ><span class="shrink-0 text-primary-container">Ver →</span></a
             >
           </div>
           <div v-else class="p-4 text-xs text-[#64748B]">No hay imágenes vinculadas a esta pieza.</div>
-          <Link :href="appUrl(`/patients/${patient.id}`)" class="block border-t border-[#D8E0DE] p-3 text-center text-xs font-bold text-[#006B63]">Adjuntar desde la ficha 360</Link>
+          <Link :href="appUrl(`/patients/${patient.id}`)" class="block border-t border-[#D8E0DE] p-3 text-center text-xs font-bold text-primary-container">Adjuntar desde la ficha 360</Link>
         </section>
       </div>
     </section>
@@ -761,13 +761,13 @@ watch(
     <section ref="historySection" class="scroll-mt-20 border border-[#D8E0DE] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)]">
       <header class="flex flex-col gap-3 border-b border-[#D8E0DE] bg-[#F7FAF9] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h2 class="flex items-center gap-2 text-sm font-bold"><History class="h-4 w-4 text-[#005C55]" />Trazabilidad del odontograma</h2>
+          <h2 class="flex items-center gap-2 text-sm font-bold"><History class="h-4 w-4 text-primary" />Trazabilidad del odontograma</h2>
           <p class="mt-0.5 text-xs text-[#64748B]">Diagnósticos y transiciones conservados en orden cronológico inverso.</p>
         </div>
         <div class="inline-flex w-fit flex-wrap border border-[#9AAEAA] bg-white p-0.5">
-          <button v-if="activeHistorySurface" type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'surface' ? 'bg-[#005C55] text-white' : 'text-[#52615E]'" @click="historyScope = 'surface'">
+          <button v-if="activeHistorySurface" type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'surface' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'surface'">
             {{ surfaceLabel(activeHistorySurface) }}</button
-          ><button type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'selected' ? 'bg-[#005C55] text-white' : 'text-[#52615E]'" @click="historyScope = 'selected'">Pieza {{ selectedTooth }}</button><button type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'all' ? 'bg-[#005C55] text-white' : 'text-[#52615E]'" @click="historyScope = 'all'">Todo el historial</button>
+          ><button type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'selected' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'selected'">Pieza {{ selectedTooth }}</button><button type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'all' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'all'">Todo el historial</button>
         </div>
       </header>
       <div v-if="savedEntryNotice" class="flex items-start gap-2 border-b border-[#ABEFC6] bg-[#ECFDF3] px-4 py-3 text-xs text-[#027A48]" role="status">
@@ -776,7 +776,7 @@ watch(
       <div v-if="visibleEntries.length" class="divide-y divide-[#E4E7EC]">
         <article v-for="entry in visibleEntries" :key="entry.id" class="grid gap-3 px-4 py-3 sm:grid-cols-[70px_minmax(160px,1fr)_minmax(170px,1.4fr)_auto] sm:items-center">
           <div>
-            <span class="font-mono text-lg font-bold text-[#005C55]">{{ entry.tooth_number }}</span>
+            <span class="font-mono text-lg font-bold text-primary">{{ entry.tooth_number }}</span>
             <p class="text-[10px] text-[#98A2B3]">Pieza FDI</p>
           </div>
           <div>
@@ -786,7 +786,7 @@ watch(
             <p class="mt-0.5 text-xs text-[#64748B]">
               {{ (entry.surfaces || [entry.surface]).map(surfaceLabel).join(' · ') }}
             </p>
-            <p class="mt-1 text-[10px] font-bold uppercase text-[#006B63]">
+            <p class="mt-1 text-[10px] font-bold uppercase text-primary-container">
               {{ entryTypes.find((type) => type.value === entry.entry_type)?.label || 'Hallazgo' }}
               ·
               {{ verificationStatuses.find((status) => status.value === entry.verification_status)?.label || 'Confirmado' }}

@@ -427,7 +427,7 @@ function tooltipStyle(tooth: number): Record<string, string> {
       <svg class="odontogram-svg" viewBox="0 0 409 694" role="group" :aria-label="`Odontograma ${dentition === 'permanent' ? 'permanente de 32 piezas' : 'temporal de 20 piezas'}`">
         <defs>
           <filter id="selected-tooth-glow" x="-35%" y="-35%" width="170%" height="170%">
-            <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#008F83" flood-opacity="0.35" />
+            <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="var(--color-primary)" flood-opacity="0.35" />
           </filter>
           <linearGradient id="palate-wash" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#FFF8F7" />
@@ -688,13 +688,13 @@ function tooltipStyle(tooth: number): Record<string, string> {
 }
 .tooth-surface-hit:hover,
 .tooth-surface-hit:focus-visible {
-  fill: rgba(0, 143, 131, 0.16);
-  stroke: #008f83;
+  fill: color-mix(in srgb, var(--color-primary) 16%, transparent);
+  stroke: var(--color-primary-container);
   outline: none;
 }
 .tooth-surface-hit.selected {
-  fill: rgba(0, 143, 131, 0.12);
-  stroke: #005c55;
+  fill: color-mix(in srgb, var(--color-primary) 12%, transparent);
+  stroke: var(--color-primary);
   stroke-width: 2.2;
 }
 .tooth-outline,
@@ -720,14 +720,14 @@ function tooltipStyle(tooth: number): Record<string, string> {
 }
 .tooth:hover .tooth-outline,
 .tooth:focus-visible .tooth-outline {
-  stroke: #005c55;
+  stroke: var(--color-primary);
   stroke-width: 3;
 }
 .tooth.selected {
   filter: url(#selected-tooth-glow);
 }
 .tooth.selected .tooth-outline {
-  stroke: #005c55;
+  stroke: var(--color-primary);
   stroke-width: 3.5;
 }
 .tooth.lifecycle-planned .tooth-outline {
@@ -769,7 +769,7 @@ function tooltipStyle(tooth: number): Record<string, string> {
   fill: #fff;
 }
 .selected-label-bg {
-  fill: #005c55;
+  fill: var(--color-primary);
 }
 .surface-badge {
   stroke: #fff;
@@ -804,7 +804,7 @@ function tooltipStyle(tooth: number): Record<string, string> {
 .tooth-tooltip__header strong {
   display: block;
   margin-top: 2px;
-  color: #005c55;
+  color: var(--color-primary);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 16px;
 }
@@ -824,10 +824,10 @@ function tooltipStyle(tooth: number): Record<string, string> {
   text-transform: uppercase;
 }
 .tooth-tooltip__count {
-  border: 1px solid #b7d4cf;
-  background: #edf8f6;
+  border: 1px solid var(--color-primary-border);
+  background: var(--color-primary-subtle);
   padding: 3px 6px;
-  color: #005c55;
+  color: var(--color-primary);
   font-size: 9px;
   font-weight: 800;
   white-space: nowrap;

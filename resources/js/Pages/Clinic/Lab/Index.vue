@@ -75,7 +75,7 @@ function updateStatus(order: OrderItem, nextStatus: string) {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="p-1.5 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                        <span class="p-1.5 bg-primary/10 text-primary rounded-lg">
                             <Truck class="w-5 h-5" />
                         </span>
                         <h1 class="font-display-md text-2xl font-bold text-[#131B2E]">
@@ -105,7 +105,7 @@ function updateStatus(order: OrderItem, nextStatus: string) {
                         <h2 class="font-bold text-sm text-[#131B2E]">{{ lab.name }}</h2>
                         <p class="text-xs text-[#505F76] mt-0.5">{{ lab.contact_person || 'Contacto general' }} • {{ lab.phone || 'S/T' }}</p>
                     </div>
-                    <span class="px-2.5 py-1 bg-[#005C55]/10 text-[#005C55] border border-[#005C55]/20 rounded-full font-mono text-xs font-bold">
+                    <span class="px-2.5 py-1 bg-primary/10 text-primary border border-primary/20 rounded-full font-mono text-xs font-bold">
                         {{ lab.orders_count }} órdenes
                     </span>
                 </div>
@@ -132,9 +132,9 @@ function updateStatus(order: OrderItem, nextStatus: string) {
                     >
                         <div class="space-y-1.5">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-mono font-bold text-[#005C55] text-sm">{{ ord.order_number }}</span>
+                                <span class="font-mono font-bold text-primary text-sm">{{ ord.order_number }}</span>
                                 <span class="font-bold text-[#131B2E]">{{ ord.work_description }}</span>
-                                <span v-if="ord.tooth_number" class="px-2 py-0.5 bg-white border border-[#E2E8F0] text-[#005C55] rounded-md font-mono font-bold text-[11px]">
+                                <span v-if="ord.tooth_number" class="px-2 py-0.5 bg-white border border-[#E2E8F0] text-primary rounded-md font-mono font-bold text-[11px]">
                                     Pz {{ ord.tooth_number }}
                                 </span>
                                 <span v-if="ord.shade_guide" class="px-1.5 py-0.5 bg-amber-50 text-amber-800 border border-amber-200 rounded font-mono text-[11px]">
@@ -181,14 +181,14 @@ function updateStatus(order: OrderItem, nextStatus: string) {
                                 </button>
                                 <button
                                     v-if="ord.status === 'sent'"
-                                    class="px-3 py-1.5 bg-[#005C55] hover:bg-[#004742] text-white rounded-lg font-medium text-xs transition"
+                                    class="px-3 py-1.5 bg-primary hover:bg-primary-hover text-white rounded-lg font-medium text-xs transition"
                                     @click="updateStatus(ord, 'in_progress')"
                                 >
                                     Iniciar fabricación
                                 </button>
                                 <button
                                     v-if="ord.status === 'in_progress'"
-                                    class="px-3 py-1.5 bg-[#005C55] hover:bg-[#004742] text-white rounded-lg font-medium text-xs transition"
+                                    class="px-3 py-1.5 bg-primary hover:bg-primary-hover text-white rounded-lg font-medium text-xs transition"
                                     @click="updateStatus(ord, 'ready')"
                                 >
                                     Marcar listo

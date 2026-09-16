@@ -55,8 +55,9 @@
 }
 
 .clinical-precision-page .bg-teal-500,
-.clinical-precision-page .bg-teal-600 {
-    background-color: #005c55;
+.clinical-precision-page .bg-teal-600,
+.clinical-precision-page .bg-primary {
+    background-color: var(--color-primary);
     color: #fff;
 }
 
@@ -91,6 +92,9 @@
     --color-primary-hover: #00504A;
     --color-primary-soft: #A3FAEF;
     --color-primary-foreground: #FFFFFF;
+    --color-primary-subtle: #F1FAF8;
+    --color-primary-selected: #D8ECE9;
+    --color-primary-border: #9BCDC7;
 
     --color-secondary: #505F76;
     --color-secondary-container: #D0E1FB;
@@ -100,6 +104,26 @@
     --color-warning: #D97706;
     --color-error: #BA1A1A;
     --color-error-container: #FFDAD6;
+}
+
+:root[data-theme='pink'] {
+    --color-primary: #a83268;
+    --color-primary-container: #b83b75;
+    --color-primary-hover: #882551;
+    --color-primary-soft: #f8c9df;
+    --color-primary-subtle: #fff5f9;
+    --color-primary-selected: #fbe2ed;
+    --color-primary-border: #df9cba;
+}
+
+:root[data-theme='blue'] {
+    --color-primary: #245bb2;
+    --color-primary-container: #326cc2;
+    --color-primary-hover: #19478e;
+    --color-primary-soft: #c5defb;
+    --color-primary-subtle: #f3f8ff;
+    --color-primary-selected: #dfebfc;
+    --color-primary-border: #9bbbe8;
 }
 
 @layer utilities {

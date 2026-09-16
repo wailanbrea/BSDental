@@ -99,7 +99,7 @@ function triggerPrint() {
                 <div 
                     :class="[
                         'p-5 rounded-xl border transition cursor-pointer flex flex-col justify-between shadow-xs',
-                        activeBucketKey === 'current_30' ? 'bg-[#F2F3FF] border-[#005C55] ring-2 ring-[#005C55]/20' : 'bg-white border-[#E2E8F0]'
+                        activeBucketKey === 'current_30' ? 'bg-[#F2F3FF] border-primary ring-2 ring-primary/20' : 'bg-white border-[#E2E8F0]'
                     ]"
                     @click="activeBucketKey = 'current_30'"
                 >
@@ -125,7 +125,7 @@ function triggerPrint() {
                 <div 
                     :class="[
                         'p-5 rounded-xl border transition cursor-pointer flex flex-col justify-between shadow-xs',
-                        activeBucketKey === 'aging_31_60' ? 'bg-[#F2F3FF] border-[#005C55] ring-2 ring-[#005C55]/20' : 'bg-white border-[#E2E8F0]'
+                        activeBucketKey === 'aging_31_60' ? 'bg-[#F2F3FF] border-primary ring-2 ring-primary/20' : 'bg-white border-[#E2E8F0]'
                     ]"
                     @click="activeBucketKey = 'aging_31_60'"
                 >
@@ -151,7 +151,7 @@ function triggerPrint() {
                 <div 
                     :class="[
                         'p-5 rounded-xl border transition cursor-pointer flex flex-col justify-between shadow-xs',
-                        activeBucketKey === 'aging_61_90' ? 'bg-[#F2F3FF] border-[#005C55] ring-2 ring-[#005C55]/20' : 'bg-white border-[#E2E8F0]'
+                        activeBucketKey === 'aging_61_90' ? 'bg-[#F2F3FF] border-primary ring-2 ring-primary/20' : 'bg-white border-[#E2E8F0]'
                     ]"
                     @click="activeBucketKey = 'aging_61_90'"
                 >
@@ -231,7 +231,7 @@ function triggerPrint() {
                             <tr v-for="c in report.buckets[activeBucketKey].charges" :key="c.id" class="hover:bg-[#F8FAFC] transition-colors h-11">
                                 <td class="px-4 py-2 font-mono font-bold text-[#131B2E]">{{ c.charge_number }}</td>
                                 <td class="px-4 py-2 font-medium text-[#131B2E]">
-                                    <Link :href="appUrl(`/patients/${c.patient_id}`)" class="hover:text-[#005C55] hover:underline">
+                                    <Link :href="appUrl(`/patients/${c.patient_id}`)" class="hover:text-primary hover:underline">
                                         {{ c.patient_name }}
                                     </Link>
                                     <span class="text-[10px] text-[#505F76] block font-mono">{{ c.patient_record }}</span>
@@ -248,7 +248,7 @@ function triggerPrint() {
                                 <td class="px-4 py-2 text-center print:hidden">
                                     <Link 
                                         :href="appUrl(`/patients/${c.patient_id}/billing`)"
-                                        class="px-2.5 py-1 text-xs font-semibold text-[#005C55] bg-[#A3FAEF]/30 hover:bg-[#A3FAEF]/60 rounded-md transition"
+                                        class="px-2.5 py-1 text-xs font-semibold text-primary bg-primary-soft/30 hover:bg-primary-soft/60 rounded-md transition"
                                     >
                                         Cobrar / Ver Ficha
                                     </Link>

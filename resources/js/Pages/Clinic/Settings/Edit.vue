@@ -2,6 +2,8 @@
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, useForm, Link } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
+import { watch, onBeforeUnmount } from 'vue'
+import { applyTheme, clinicThemes, normalizeTheme } from '@/lib/theme'
 import { Building, DollarSign, Globe, MapPin, Phone, Save, Settings } from 'lucide-vue-next'
 
 interface TenantData {
@@ -14,6 +16,7 @@ interface TenantData {
         timezone: string
         phone?: string
         address?: string
+        theme?: string
     }
 }
 
@@ -27,10 +30,17 @@ const form = useForm({
     timezone: props.tenant.settings.timezone || 'America/Caracas',
     phone: props.tenant.settings.phone || '',
     address: props.tenant.settings.address || '',
+    theme: normalizeTheme(props.tenant.settings.theme),
 })
 
+watch(() => form.theme, applyTheme)
+onBeforeUnmount(() => applyTheme(props.tenant.settings.theme))
+
 function submit() {
-    form.put(appUrl('/settings'))
+    form.put(appUrl('/settings'), {
+        preserveScroll: true,
+        onSuccess: () => applyTheme(props.tenant.settings.theme),
+    })
 }
 </script>
 
@@ -43,7 +53,7 @@ function submit() {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="p-1.5 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                        <span class="p-1.5 bg-primary/10 text-primary rounded-lg">
                             <Settings class="w-5 h-5" />
                         </span>
                         <h1 class="font-display-md text-2xl font-bold text-[#131B2E]">
@@ -64,12 +74,27 @@ function submit() {
 
             <!-- Form -->
             <form class="p-6 bg-white border border-[#E2E8F0] rounded-xl shadow-xs space-y-6" @submit.prevent="submit">
+                <fieldset class="border-b border-[#E2E8F0] pb-6" :disabled="form.processing">
+                    <legend class="text-base font-semibold text-[#131B2E] mb-4">Apariencia</legend>
+                    <div class="flex flex-wrap gap-5">
+                        <label v-for="theme in clinicThemes" :key="theme.id" class="flex items-center gap-2 cursor-pointer text-sm">
+                            <input v-model="form.theme" type="radio" name="theme" :value="theme.id" class="accent-primary" />
+                            <span class="h-6 w-6 rounded-full border border-black/10" :style="{ backgroundColor: theme.color }" aria-hidden="true" />
+                            {{ theme.label }}
+                        </label>
+                    </div>
+                    <p v-if="form.errors.theme" class="mt-2 text-sm text-red-700" role="alert">{{ form.errors.theme }}</p>
+                    <div class="mt-4 flex flex-wrap gap-4 text-sm">
+                        <button type="button" class="text-primary underline" @click="form.theme = normalizeTheme(props.tenant.settings.theme)">Cancelar vista previa</button>
+                        <button type="button" class="text-primary underline" @click="form.theme = 'green'">Restaurar predeterminado</button>
+                    </div>
+                </fieldset>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="sm:col-span-2">
                         <label class="block text-xs font-semibold text-[#505F76] mb-1">Nombre Comercial de la Clínica *</label>
                         <div class="relative">
                             <Building class="w-4 h-4 text-[#505F76] absolute left-3.5 top-3" />
-                            <input v-model="form.name" type="text" required class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="form.name" type="text" required class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                     </div>
 
@@ -77,7 +102,7 @@ function submit() {
                         <label class="block text-xs font-semibold text-[#505F76] mb-1">Moneda Principal</label>
                         <div class="relative">
                             <DollarSign class="w-4 h-4 text-[#505F76] absolute left-3.5 top-3" />
-                            <select v-model="form.currency" class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="form.currency" class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option value="USD">USD ($) - Dólar Estadounidense</option>
                                 <option value="EUR">EUR (€) - Euro</option>
                                 <option value="VES">VES (Bs.) - Bolívar Digital</option>
@@ -92,7 +117,7 @@ function submit() {
                         <label class="block text-xs font-semibold text-[#505F76] mb-1">Zona Horaria</label>
                         <div class="relative">
                             <Globe class="w-4 h-4 text-[#505F76] absolute left-3.5 top-3" />
-                            <select v-model="form.timezone" class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="form.timezone" class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option value="America/Caracas">America/Caracas (UTC-4)</option>
                                 <option value="America/Santo_Domingo">America/Santo_Domingo (UTC-4)</option>
                                 <option value="America/Bogota">America/Bogota (UTC-5)</option>
@@ -109,7 +134,7 @@ function submit() {
                         <label class="block text-xs font-semibold text-[#505F76] mb-1">Teléfono de Contacto Central</label>
                         <div class="relative">
                             <Phone class="w-4 h-4 text-[#505F76] absolute left-3.5 top-3" />
-                            <input v-model="form.phone" type="text" placeholder="+58 212 555-0000" class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="form.phone" type="text" placeholder="+58 212 555-0000" class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                     </div>
 
@@ -117,7 +142,7 @@ function submit() {
                         <label class="block text-xs font-semibold text-[#505F76] mb-1">Dirección Sede Central</label>
                         <div class="relative">
                             <MapPin class="w-4 h-4 text-[#505F76] absolute left-3.5 top-3" />
-                            <input v-model="form.address" type="text" placeholder="Av. Principal, Edif. Médico" class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="form.address" type="text" placeholder="Av. Principal, Edif. Médico" class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                     </div>
                 </div>
@@ -126,7 +151,7 @@ function submit() {
                     <button
                         type="submit"
                         :disabled="form.processing"
-                        class="flex items-center gap-1.5 px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white font-bold text-xs rounded-lg transition disabled:opacity-50 shadow-xs"
+                        class="flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-hover text-white font-bold text-xs rounded-lg transition disabled:opacity-50 shadow-xs"
                     >
                         <Save class="w-4 h-4" /> Guardar Cambios
                     </button>

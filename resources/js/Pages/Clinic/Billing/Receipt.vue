@@ -101,30 +101,30 @@ function printReceipt() {
     <ClinicLayout>
         <div class="receipt-screen mx-auto max-w-5xl space-y-5">
             <div class="no-print flex flex-wrap items-center justify-between gap-3">
-                <Link :href="`/patients/${payment.patient.id}/billing`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-[#005C55] transition hover:border-[#007D73]">
+                <Link :href="`/patients/${payment.patient.id}/billing`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary transition hover:border-primary-container">
                     <ArrowLeft class="h-4 w-4" /> Estado de cuenta
                 </Link>
-                <button type="button" class="inline-flex h-10 items-center gap-2 bg-[#005C55] px-4 text-sm font-semibold text-white transition hover:bg-[#004A45]" @click="printReceipt">
+                <button type="button" class="inline-flex h-10 items-center gap-2 bg-primary px-4 text-sm font-semibold text-white transition hover:bg-[#004A45]" @click="printReceipt">
                     <Printer class="h-4 w-4" /> Imprimir recibo
                 </button>
             </div>
 
             <article class="receipt-paper border border-[#BDC9C6] bg-white shadow-sm">
-                <header class="receipt-header flex flex-col gap-5 border-b-2 border-[#007D73] p-6 sm:flex-row sm:items-start sm:justify-between sm:p-8">
+                <header class="receipt-header flex flex-col gap-5 border-b-2 border-primary-container p-6 sm:flex-row sm:items-start sm:justify-between sm:p-8">
                     <div>
                         <div class="flex items-center gap-3">
-                            <div class="grid h-11 w-11 place-items-center bg-[#005C55] text-white"><ReceiptText class="h-6 w-6" /></div>
+                            <div class="grid h-11 w-11 place-items-center bg-primary text-white"><ReceiptText class="h-6 w-6" /></div>
                             <div>
-                                <p class="text-xs font-bold uppercase tracking-[0.18em] text-[#006B63]">{{ clinicName }}</p>
+                                <p class="text-xs font-bold uppercase tracking-[0.18em] text-primary-container">{{ clinicName }}</p>
                                 <h1 class="text-2xl font-bold text-[#131B2E]">Recibo de pago</h1>
                             </div>
                         </div>
                         <p class="mt-4 max-w-lg text-sm text-[#52615E]">Comprobante del pago recibido y su aplicación a la cuenta del paciente.</p>
                     </div>
-                    <div class="border border-[#B7D9D4] bg-[#F1FAF8] px-5 py-4 sm:text-right">
-                        <p class="font-mono text-xl font-bold text-[#005C55]">{{ payment.payment_number }}</p>
+                    <div class="border border-primary-border bg-primary-subtle px-5 py-4 sm:text-right">
+                        <p class="font-mono text-xl font-bold text-primary">{{ payment.payment_number }}</p>
                         <p class="mt-1 text-xs text-[#52615E]">{{ formatDate(payment.paid_at) }}</p>
-                        <span class="mt-3 inline-flex items-center gap-1.5 bg-[#D8ECE9] px-2.5 py-1 text-xs font-bold text-[#006B63]">
+                        <span class="mt-3 inline-flex items-center gap-1.5 bg-primary-selected px-2.5 py-1 text-xs font-bold text-primary-container">
                             <CheckCircle2 class="h-3.5 w-3.5" /> Pago registrado
                         </span>
                     </div>
@@ -134,7 +134,7 @@ function printReceipt() {
                     <section class="p-6 sm:p-8 md:border-r md:border-[#D8E0DE]">
                         <h2 class="text-xs font-bold uppercase tracking-[0.16em] text-[#667085]">Recibido de</h2>
                         <p class="mt-3 text-lg font-bold text-[#131B2E]">{{ payment.patient.full_name }}</p>
-                        <p class="mt-1 font-mono text-sm text-[#006B63]">{{ payment.patient.record_number }}</p>
+                        <p class="mt-1 font-mono text-sm text-primary-container">{{ payment.patient.record_number }}</p>
                         <div class="mt-3 space-y-1 text-sm text-[#52615E]">
                             <p v-if="payment.patient.identification_number">Identificación: {{ payment.patient.identification_number }}</p>
                             <p v-if="payment.patient.phone">Teléfono: {{ payment.patient.phone }}</p>
@@ -146,14 +146,14 @@ function printReceipt() {
                         <dl class="mt-3 grid grid-cols-[130px_1fr] gap-y-2 text-sm">
                             <dt class="text-[#667085]">Registrado por</dt><dd class="font-semibold text-[#131B2E]">{{ payment.created_by || 'Usuario de la clínica' }}</dd>
                             <dt class="text-[#667085]">Caja</dt><dd class="font-semibold text-[#131B2E]">{{ payment.cash_register || 'Sin sesión de caja' }}</dd>
-                            <dt class="text-[#667085]">Estado contable</dt><dd class="font-mono text-xs font-bold uppercase text-[#006B63]">{{ statusLabel(payment.status) }}</dd>
+                            <dt class="text-[#667085]">Estado contable</dt><dd class="font-mono text-xs font-bold uppercase text-primary-container">{{ statusLabel(payment.status) }}</dd>
                         </dl>
                     </section>
                 </div>
 
                 <section class="p-6 sm:p-8">
                     <div class="flex items-center justify-between gap-3">
-                        <h2 class="flex items-center gap-2 text-lg font-bold text-[#131B2E]"><CircleDollarSign class="h-5 w-5 text-[#007D73]" /> Métodos de pago</h2>
+                        <h2 class="flex items-center gap-2 text-lg font-bold text-[#131B2E]"><CircleDollarSign class="h-5 w-5 text-primary-container" /> Métodos de pago</h2>
                         <p class="font-mono text-lg font-bold text-[#131B2E]">{{ formatMoney(payment.total_amount) }}</p>
                     </div>
                     <div class="mt-4 overflow-hidden border border-[#D8E0DE]">
@@ -171,7 +171,7 @@ function printReceipt() {
                     <p class="mt-1 text-sm text-[#667085]">Cargos de la cuenta cubiertos con este recibo.</p>
                     <div v-if="payment.allocations.length" class="mt-4 overflow-hidden border border-[#D8E0DE]">
                         <div v-for="allocation in payment.allocations" :key="allocation.id" class="grid gap-2 border-b border-[#E4E9E7] p-4 last:border-0 sm:grid-cols-[140px_1fr_auto] sm:items-center">
-                            <p class="font-mono text-sm font-bold text-[#006B63]">{{ allocation.charge.charge_number }}</p>
+                            <p class="font-mono text-sm font-bold text-primary-container">{{ allocation.charge.charge_number }}</p>
                             <div><p class="font-semibold text-[#131B2E]">{{ allocation.charge.concept }}</p><p class="text-xs text-[#667085]">Aplicado {{ formatDate(allocation.allocated_at) }}</p></div>
                             <p class="font-mono font-bold text-[#131B2E]">{{ formatMoney(allocation.amount) }}</p>
                         </div>
@@ -199,7 +199,7 @@ function printReceipt() {
                         <div class="flex justify-between"><dt class="text-[#52615E]">Aplicado a cargos</dt><dd class="font-mono font-semibold">{{ formatMoney(payment.allocated_amount) }}</dd></div>
                         <div v-if="payment.unallocated_amount > 0" class="flex justify-between"><dt class="text-[#52615E]">Sin asignar</dt><dd class="font-mono font-semibold text-[#93370D]">{{ formatMoney(payment.unallocated_amount) }}</dd></div>
                         <div v-if="payment.refunded_amount > 0" class="flex justify-between"><dt class="text-[#52615E]">Reembolsado</dt><dd class="font-mono font-semibold text-[#B42318]">− {{ formatMoney(payment.refunded_amount) }}</dd></div>
-                        <div class="flex justify-between border-t border-[#9AAEAA] pt-3 text-lg"><dt class="font-bold text-[#131B2E]">Neto recibido</dt><dd class="font-mono font-bold text-[#005C55]">{{ formatMoney(payment.net_amount) }}</dd></div>
+                        <div class="flex justify-between border-t border-[#9AAEAA] pt-3 text-lg"><dt class="font-bold text-[#131B2E]">Neto recibido</dt><dd class="font-mono font-bold text-primary">{{ formatMoney(payment.net_amount) }}</dd></div>
                     </dl>
                 </footer>
             </article>

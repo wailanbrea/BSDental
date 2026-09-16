@@ -34,7 +34,7 @@ function toggle(tooth: number) {
             <button
                 type="button"
                 class="h-8 border px-3 text-xs font-semibold"
-                :class="modelValue.length === 0 ? 'border-[#007D73] bg-[#D8ECE9] text-[#005C55]' : 'border-[#9AAEAA] bg-white text-[#455653]'"
+                :class="modelValue.length === 0 ? 'border-primary-container bg-primary-selected text-primary' : 'border-[#9AAEAA] bg-white text-[#455653]'"
                 @click="emit('update:modelValue', [])"
             >
                 General
@@ -49,7 +49,7 @@ function toggle(tooth: number) {
                     :key="tooth"
                     type="button"
                     class="h-8 min-w-0 border font-mono text-xs font-bold"
-                    :class="selected.has(tooth) ? 'border-[#007D73] bg-[#007D73] text-white' : 'border-[#CBD5E1] bg-white text-[#344054] hover:border-[#007D73]'"
+                    :class="selected.has(tooth) ? 'border-primary-container bg-primary-container text-white' : 'border-[#CBD5E1] bg-white text-[#344054] hover:border-primary-container'"
                     :aria-pressed="selected.has(tooth)"
                     :aria-label="`Pieza ${tooth}`"
                     @click="toggle(tooth)"
@@ -60,7 +60,7 @@ function toggle(tooth: number) {
         </div>
 
         <details class="border-t border-[#D8E0DE] pt-2">
-            <summary class="cursor-pointer text-xs font-semibold text-[#006B63]">Dentición temporal</summary>
+            <summary class="cursor-pointer text-xs font-semibold text-primary-container">Dentición temporal</summary>
             <div class="mt-2 space-y-2">
                 <div v-for="group in pediatricGroups" :key="group.label" class="grid grid-cols-[92px_1fr] items-center gap-2">
                     <span class="text-xs text-[#667085]">{{ group.label }}</span>
@@ -70,7 +70,7 @@ function toggle(tooth: number) {
                             :key="tooth"
                             type="button"
                             class="h-8 min-w-0 border font-mono text-xs font-bold"
-                            :class="selected.has(tooth) ? 'border-[#007D73] bg-[#007D73] text-white' : 'border-[#CBD5E1] bg-white text-[#344054] hover:border-[#007D73]'"
+                            :class="selected.has(tooth) ? 'border-primary-container bg-primary-container text-white' : 'border-[#CBD5E1] bg-white text-[#344054] hover:border-primary-container'"
                             :aria-pressed="selected.has(tooth)"
                             :aria-label="`Pieza ${tooth}`"
                             @click="toggle(tooth)"
@@ -82,7 +82,7 @@ function toggle(tooth: number) {
             </div>
         </details>
 
-        <p v-if="modelValue.length" class="text-xs font-semibold text-[#005C55]">
+        <p v-if="modelValue.length" class="text-xs font-semibold text-primary">
             {{ modelValue.length }} {{ modelValue.length === 1 ? 'pieza seleccionada' : 'piezas seleccionadas' }}:
             <span class="font-mono">{{ modelValue.join(', ') }}</span>
         </p>

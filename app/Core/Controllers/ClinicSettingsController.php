@@ -3,6 +3,9 @@
 namespace App\Core\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Core\Support\ClinicTheme;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 use App\Platform\Security\AuditLogger;
 use App\Platform\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
@@ -53,6 +56,7 @@ class ClinicSettingsController extends Controller
             'timezone' => ['required', 'string', 'max:50'],
             'phone' => ['nullable', 'string', 'max:50'],
             'address' => ['nullable', 'string', 'max:500'],
+            'theme' => ['sometimes', 'required', Rule::in(ClinicTheme::OPTIONS)],
         ]);
 
         $settings = array_merge($tenant->settings ?? [], [
@@ -60,13 +64,16 @@ class ClinicSettingsController extends Controller
             'timezone' => $validated['timezone'],
             'phone' => $validated['phone'] ?? '',
             'address' => $validated['address'] ?? '',
+            'theme' => $validated['theme'] ?? ClinicTheme::normalize($tenant->settings['theme'] ?? null),
         ]);
 
         $tenant->name = $validated['name'];
         $tenant->settings = $settings;
         $tenant->save();
+        Cache::forget("inertia:clinic:{$tenant->id}");
 
         $this->auditLogger->logTenant('clinic_settings.updated', 'Tenant', $tenant->id, [
+            'theme' => $settings['theme'],
             'name' => $tenant->name,
             'currency' => $validated['currency'],
             'timezone' => $validated['timezone'],

@@ -127,7 +127,7 @@ function triggerPrint() {
                             </span>
                         </div>
                         <p class="text-xs text-[#505F76] mt-0.5 flex items-center gap-1.5">
-                            <Building2 class="w-3.5 h-3.5 text-[#005C55]" />
+                            <Building2 class="w-3.5 h-3.5 text-primary" />
                             <span>{{ session.cash_register.branch?.name || 'Sede Principal' }}</span>
                             <span>•</span>
                             <span>Apertura: {{ session.opened_at }} ({{ session.opened_by?.name }})</span>
@@ -146,14 +146,14 @@ function triggerPrint() {
 
                     <a
                         :href="`/cash-sessions/${session.id}/export`"
-                        class="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#BDC9C6] hover:bg-[#F8FAFC] text-[#005C55] font-semibold text-xs rounded-lg transition shadow-xs"
+                        class="flex items-center gap-1.5 px-3 py-1.5 bg-white border border-[#BDC9C6] hover:bg-[#F8FAFC] text-primary font-semibold text-xs rounded-lg transition shadow-xs"
                     >
                         <Download class="w-3.5 h-3.5" /> Exportar CSV
                     </a>
 
                     <button
                         v-if="session.status === 'closed' && canReopen"
-                        class="flex items-center gap-1.5 px-3 py-1.5 bg-[#005C55] hover:bg-[#00504A] text-white font-semibold text-xs rounded-lg transition shadow-xs"
+                        class="flex items-center gap-1.5 px-3 py-1.5 bg-primary hover:bg-primary-hover text-white font-semibold text-xs rounded-lg transition shadow-xs"
                         @click="isReopenModal = true"
                     >
                         <RotateCcw class="w-3.5 h-3.5" /> Reabrir Sesión
@@ -177,7 +177,7 @@ function triggerPrint() {
                 <div class="bg-white rounded-xl p-4 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
                     <span class="text-xs font-semibold text-[#505F76]">Efectivo esperado</span>
                     <div class="mt-2">
-                        <span class="text-2xl font-bold text-[#005C55] font-data-tabular">
+                        <span class="text-2xl font-bold text-primary font-data-tabular">
                             {{ formatMoney(session.expected_cash) }}
                         </span>
                     </div>
@@ -229,7 +229,7 @@ function triggerPrint() {
 
             <!-- Notes & Audit Trail if applicable -->
             <div v-if="session.closing_notes" class="p-4 bg-[#F2F3FF] border border-[#BDC9C6] rounded-xl text-xs space-y-1">
-                <span class="font-bold text-[#005C55] uppercase font-label-caps text-[10px]">Observaciones & Notas de Arqueo:</span>
+                <span class="font-bold text-primary uppercase font-label-caps text-[10px]">Observaciones & Notas de Arqueo:</span>
                 <p class="text-[#131B2E] whitespace-pre-line">{{ session.closing_notes }}</p>
             </div>
 
@@ -247,7 +247,7 @@ function triggerPrint() {
                             v-model="searchTerm"
                             type="text"
                             placeholder="Filtrar por concepto o usuario..."
-                            class="px-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg focus:outline-none focus:border-[#005C55]"
+                            class="px-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg focus:outline-none focus:border-primary"
                         />
 
                         <select 
@@ -311,7 +311,7 @@ function triggerPrint() {
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex justify-between items-center pb-2 border-b border-[#E2E8F0]">
                         <h3 class="font-section-title text-[#131B2E] flex items-center gap-2">
-                            <RotateCcw class="w-5 h-5 text-[#005C55]" />
+                            <RotateCcw class="w-5 h-5 text-primary" />
                             <span>Reapertura Auditada de Sesión</span>
                         </h3>
                         <button class="text-[#505F76] hover:text-[#131B2E] font-bold text-lg" @click="isReopenModal = false">✕</button>
@@ -327,7 +327,7 @@ function triggerPrint() {
                                 minlength="10"
                                 maxlength="500"
                                 placeholder="Indique la justificación para reabrir esta sesión de caja cerrada..."
-                                class="w-full px-3 py-2 bg-white border border-[#BDC9C6] rounded-lg text-xs text-[#131B2E] focus:outline-none focus:border-[#005C55]"
+                                class="w-full px-3 py-2 bg-white border border-[#BDC9C6] rounded-lg text-xs text-[#131B2E] focus:outline-none focus:border-primary"
                             ></textarea>
                             <p v-if="reopenForm.errors.reason" class="text-xs text-rose-600 mt-1">{{ reopenForm.errors.reason }}</p>
                         </div>
@@ -343,7 +343,7 @@ function triggerPrint() {
                             <button 
                                 type="submit" 
                                 :disabled="reopenForm.processing"
-                                class="px-4 py-2 text-xs font-semibold text-white bg-[#005C55] hover:bg-[#00504A] rounded-lg transition shadow-xs"
+                                class="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg transition shadow-xs"
                             >
                                 {{ reopenForm.processing ? 'Reabriendo...' : 'Confirmar Reapertura' }}
                             </button>

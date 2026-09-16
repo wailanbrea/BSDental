@@ -176,22 +176,22 @@ function formatNotificationDate(value: string) {
 function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical') {
     if (severity === 'critical') return 'bg-[#FFF1F0] text-[#B42318] border-[#F5A3A0]'
     if (severity === 'warning') return 'bg-[#FFFAEB] text-[#93370D] border-[#FEC84B]'
-    if (severity === 'success') return 'bg-[#F1FAF8] text-[#006B63] border-[#B7D9D4]'
+    if (severity === 'success') return 'bg-primary-subtle text-primary-container border-primary-border'
     return 'bg-[#F0F2FF] text-[#2458C6] border-[#B4C5FF]'
 }
 </script>
 
 <template>
-    <div class="min-h-screen bg-[#F8FAFC] text-[#131B2E] font-sans antialiased flex flex-col selection:bg-[#005C55] selection:text-white">
+    <div class="min-h-screen bg-[#F8FAFC] text-[#131B2E] font-sans antialiased flex flex-col selection:bg-primary selection:text-white">
         <!-- SideNavBar Desktop (260px) -->
         <nav class="w-[260px] h-screen fixed left-0 top-0 hidden md:flex flex-col bg-white border-r border-[#E2E8F0] z-50 py-4">
             <!-- Brand Logo -->
             <div class="px-5 mb-8 flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-[#005C55] text-white flex items-center justify-center shadow-xs">
+                <div class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center shadow-xs">
                     <Stethoscope class="w-5 h-5" />
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold text-[#005C55] tracking-tight leading-none">BSDental v4</h1>
+                    <h1 class="text-lg font-bold text-primary tracking-tight leading-none">BSDental v4</h1>
                     <p class="text-[11px] font-semibold text-[#505F76] uppercase tracking-wider mt-1">Clinical Platform</p>
                 </div>
             </div>
@@ -210,11 +210,11 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                         :class="[
                             'relative flex items-center gap-3 px-3.5 py-2 rounded-md text-sm font-medium transition-colors',
                             isActive(item) 
-                                ? 'bg-[#E6F4F1] text-[#005C55] font-bold shadow-xs'
+                                ? 'bg-primary-selected text-primary font-bold shadow-xs'
                                 : 'text-[#505F76] hover:bg-[#F1F5F9] hover:text-[#131B2E]'
                         ]"
                     >
-                        <span v-if="isActive(item)" aria-hidden="true" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#005C55]" />
+                        <span v-if="isActive(item)" aria-hidden="true" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary" />
                         <component :is="item.icon" class="w-4 h-4 shrink-0" />
                         <span>{{ item.name }}</span>
                     </Link>
@@ -232,11 +232,11 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                     :class="[
                         'relative flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium transition-colors',
                         isSettingsActive()
-                            ? 'bg-[#E6F4F1] text-[#005C55] font-bold shadow-xs'
+                            ? 'bg-primary-selected text-primary font-bold shadow-xs'
                             : 'text-[#505F76] hover:bg-[#F1F5F9] hover:text-[#131B2E]'
                     ]"
                 >
-                    <span v-if="isSettingsActive()" aria-hidden="true" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#005C55]" />
+                    <span v-if="isSettingsActive()" aria-hidden="true" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary" />
                     <Settings class="w-4 h-4 shrink-0" />
                     <span>Configuración</span>
                 </Link>
@@ -271,7 +271,7 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                             v-model="searchQuery"
                             type="text" 
                             placeholder="Buscar paciente por nombre, cédula o HC..." 
-                            class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-full py-1.5 pl-10 pr-4 text-xs text-[#131B2E] placeholder-[#64748B] focus:outline-none focus:border-[#005C55] focus:ring-1 focus:ring-[#005C55] transition"
+                            class="w-full bg-[#F8FAFC] border border-[#E2E8F0] rounded-full py-1.5 pl-10 pr-4 text-xs text-[#131B2E] placeholder-[#64748B] focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition"
                         />
                     </form>
                 </div>
@@ -280,7 +280,7 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                 <div class="flex items-center gap-2 sm:gap-3">
                     <!-- Branch Badge / Selector -->
                     <div class="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs text-[#505F76]">
-                        <Building2 class="w-3.5 h-3.5 text-[#005C55]" />
+                        <Building2 class="w-3.5 h-3.5 text-primary" />
                         <span class="font-medium text-[#131B2E]">{{ clinic.trade_name || clinic.name || clinic.clinic_name || 'Sede Principal' }}</span>
                     </div>
 
@@ -288,7 +288,7 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                     <Link 
                         v-if="canAny(['inventory.view'])"
                         :href="appUrl('/inventory')" 
-                        class="p-2 text-[#505F76] hover:text-[#005C55] hover:bg-[#F1F5F9] rounded-full transition"
+                        class="p-2 text-[#505F76] hover:text-primary hover:bg-[#F1F5F9] rounded-full transition"
                         title="Inventario & Almacén"
                     >
                         <Package class="w-4 h-4" />
@@ -297,7 +297,7 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                     <!-- Notifications -->
                     <div class="relative">
                         <button
-                            class="relative rounded-full p-2 text-[#505F76] transition hover:bg-[#F1F5F9] hover:text-[#005C55]"
+                            class="relative rounded-full p-2 text-[#505F76] transition hover:bg-[#F1F5F9] hover:text-primary"
                             title="Notificaciones"
                             aria-label="Abrir notificaciones"
                             :aria-expanded="isNotificationsOpen"
@@ -310,18 +310,18 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                         <div v-if="isNotificationsOpen" class="fixed inset-x-4 top-16 z-50 max-h-[calc(100dvh-5rem)] overflow-hidden border border-[#D8E0DE] bg-white shadow-[0_12px_28px_rgba(15,23,42,0.16)] sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:max-h-none sm:w-[min(380px,calc(100vw-2rem))] sm:shadow-[0_4px_12px_rgba(15,23,42,0.08)]">
                             <div class="flex items-center justify-between border-b border-[#D8E0DE] bg-[#F1F5F9] px-4 py-3">
                                 <div><p class="text-sm font-bold text-[#131B2E]">Notificaciones</p><p class="text-[11px] text-[#667085]">{{ notificationCenter.unread_count }} pendientes</p></div>
-                                <button v-if="notificationCenter.unread_count" type="button" class="text-[11px] font-bold text-[#006B63] hover:underline" @click="markAllNotificationsRead">Marcar todas</button>
+                                <button v-if="notificationCenter.unread_count" type="button" class="text-[11px] font-bold text-primary-container hover:underline" @click="markAllNotificationsRead">Marcar todas</button>
                             </div>
 
                             <div v-if="notificationCenter.items.length" class="max-h-[calc(100dvh-11rem)] overflow-y-auto sm:max-h-[420px]">
                                 <button v-for="notification in notificationCenter.items" :key="notification.id" type="button" class="grid w-full grid-cols-[32px_1fr] gap-3 border-b border-[#E2E8F0] p-3 text-left last:border-0 hover:bg-[#F8FAFC]" :class="notification.read_at ? 'opacity-70' : 'bg-white'" @click="openNotification(notification)">
                                     <span class="grid h-8 w-8 place-items-center border" :class="notificationTone(notification.severity)"><AlertCircle v-if="notification.severity === 'critical' || notification.severity === 'warning'" class="h-4 w-4" /><CheckCircle2 v-else-if="notification.severity === 'success'" class="h-4 w-4" /><Bell v-else class="h-4 w-4" /></span>
-                                    <span class="min-w-0"><span class="flex items-start gap-2"><strong class="flex-1 text-xs text-[#131B2E]">{{ notification.title }}</strong><span v-if="!notification.read_at" class="mt-1 h-2 w-2 shrink-0 rounded-full bg-[#007D73]"></span></span><span class="mt-1 line-clamp-2 block text-[11px] leading-4 text-[#52615E]">{{ notification.message }}</span><span class="mt-1 block font-mono text-[10px] text-[#667085]">{{ formatNotificationDate(notification.created_at) }}</span></span>
+                                    <span class="min-w-0"><span class="flex items-start gap-2"><strong class="flex-1 text-xs text-[#131B2E]">{{ notification.title }}</strong><span v-if="!notification.read_at" class="mt-1 h-2 w-2 shrink-0 rounded-full bg-primary-container"></span></span><span class="mt-1 line-clamp-2 block text-[11px] leading-4 text-[#52615E]">{{ notification.message }}</span><span class="mt-1 block font-mono text-[10px] text-[#667085]">{{ formatNotificationDate(notification.created_at) }}</span></span>
                                 </button>
                             </div>
-                            <div v-else class="px-5 py-10 text-center"><CheckCircle2 class="mx-auto h-7 w-7 text-[#007D73]" /><p class="mt-2 text-sm font-semibold text-[#131B2E]">Todo al día</p><p class="mt-1 text-xs text-[#667085]">No tienes notificaciones pendientes.</p></div>
+                            <div v-else class="px-5 py-10 text-center"><CheckCircle2 class="mx-auto h-7 w-7 text-primary-container" /><p class="mt-2 text-sm font-semibold text-[#131B2E]">Todo al día</p><p class="mt-1 text-xs text-[#667085]">No tienes notificaciones pendientes.</p></div>
 
-                            <Link :href="appUrl('/notifications')" class="flex h-10 items-center justify-center border-t border-[#D8E0DE] text-xs font-bold text-[#006B63] hover:bg-[#F1FAF8]" @click="isNotificationsOpen = false">Ver centro de notificaciones</Link>
+                            <Link :href="appUrl('/notifications')" class="flex h-10 items-center justify-center border-t border-[#D8E0DE] text-xs font-bold text-primary-container hover:bg-primary-subtle" @click="isNotificationsOpen = false">Ver centro de notificaciones</Link>
                         </div>
                     </div>
 
@@ -331,7 +331,7 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                             class="flex items-center gap-2 p-1.5 rounded-lg hover:bg-[#F1F5F9] transition"
                             @click="isProfileDropdownOpen = !isProfileDropdownOpen; isNotificationsOpen = false"
                         >
-                            <div class="w-8 h-8 rounded-full bg-[#005C55] text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                            <div class="w-8 h-8 rounded-full bg-primary text-white flex items-center justify-center font-bold text-xs shadow-xs">
                                 {{ user.name?.charAt(0) || 'U' }}
                             </div>
                             <div class="hidden sm:block text-left">
@@ -382,17 +382,26 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                             cache-for="30s"
                             :class="[
                                 'relative flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium',
-                                isActive(item) ? 'bg-[#E6F4F1] text-[#005C55] font-bold shadow-xs' : 'text-[#505F76] hover:bg-[#F1F5F9]'
+                                isActive(item) ? 'bg-primary-selected text-primary font-bold shadow-xs' : 'text-[#505F76] hover:bg-[#F1F5F9]'
                             ]"
                             @click="closeMobileMenu"
                         >
-                            <span v-if="isActive(item)" aria-hidden="true" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#005C55]" />
+                            <span v-if="isActive(item)" aria-hidden="true" class="absolute inset-y-2 left-0 w-1 rounded-r-full bg-primary" />
                             <component :is="item.icon" class="w-4 h-4" />
                             <span>{{ item.name }}</span>
                           </Link>
                         </div>
                       </section>
                     </div>
+                    <Link
+                        v-if="canAny(['settings.view'])"
+                        :href="appUrl('/settings')"
+                        :aria-current="isSettingsActive() ? 'page' : undefined"
+                        :class="['my-3 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium', isSettingsActive() ? 'bg-primary-selected text-primary' : 'text-[#505F76] hover:bg-[#F1F5F9]']"
+                        @click="closeMobileMenu"
+                    >
+                        <Settings class="w-4 h-4" /> Configuración
+                    </Link>
                     <button
                         class="mt-auto flex w-full items-center gap-3 border-t border-[#E2E8F0] px-3 py-4 text-left text-sm text-[#BA1A1A]"
                         @click="closeMobileMenu(); logout()"

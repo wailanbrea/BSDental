@@ -69,6 +69,29 @@ beforeEach(function () {
     });
 });
 
+test('clinic theme is validated, persisted and shared without changing other settings', function () {
+    app(TenantContext::class)->makeCurrent($this->tenant);
+    $this->actingAs($this->owner, 'web');
+    $url = 'http://odontocenter.bsdental.test/settings';
+    $payload = ['name' => $this->tenant->name, 'currency' => 'USD', 'timezone' => 'America/Caracas'];
+
+    $this->get($url)->assertOk()->assertSee('data-theme="green"', false);
+    $this->put($url, [...$payload, 'theme' => 'pink'])->assertSessionHasNoErrors()->assertRedirect();
+    expect($this->tenant->fresh()->settings['theme'])->toBe('pink')
+        ->and($this->tenant->fresh()->settings['currency'])->toBe('USD');
+    $this->get($url)->assertOk()->assertSee('data-theme="pink"', false)
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('clinic.theme', 'pink'));
+
+    $this->put($url, [...$payload, 'theme' => 'invalid'])->assertSessionHasErrors('theme');
+    expect($this->tenant->fresh()->settings['theme'])->toBe('pink');
+    $this->get('http://odontocenter.bsdental.test/dashboard')->assertOk()
+        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('appearance.theme', 'pink'));
+    $this->put($url, $payload)->assertSessionHasNoErrors();
+    expect($this->tenant->fresh()->settings['theme'])->toBe('pink');
+    $this->put($url, [...$payload, 'theme' => 'green'])->assertSessionHasNoErrors();
+    expect($this->tenant->fresh()->settings['theme'])->toBe('green');
+});
+
 test('[GATE CORE] Owner can configure clinic settings, create branches, rooms and professionals', function () {
     $context = app(TenantContext::class);
     $context->makeCurrent($this->tenant);

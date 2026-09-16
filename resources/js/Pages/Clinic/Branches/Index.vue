@@ -88,7 +88,7 @@ function deleteRoom(room: Room) {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="p-1.5 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                        <span class="p-1.5 bg-primary/10 text-primary rounded-lg">
                             <Building2 class="w-5 h-5" />
                         </span>
                         <h1 class="font-display-md text-2xl font-bold text-[#131B2E]">
@@ -102,7 +102,7 @@ function deleteRoom(room: Room) {
 
                 <div class="flex items-center gap-3">
                     <button
-                        class="flex items-center gap-1.5 px-3.5 py-2 bg-[#005C55] hover:bg-[#004742] text-white font-medium text-xs rounded-lg transition shadow-xs"
+                        class="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary-hover text-white font-medium text-xs rounded-lg transition shadow-xs"
                         @click="isCreatingBranch = true"
                     >
                         <Plus class="w-3.5 h-3.5" /> Nueva Sucursal
@@ -121,7 +121,7 @@ function deleteRoom(room: Room) {
                         <div>
                             <div class="flex items-center gap-2">
                                 <h3 class="text-base font-bold text-[#131B2E]">{{ branch.name }}</h3>
-                                <span v-if="branch.is_main" class="px-2 py-0.5 text-[10px] font-bold bg-[#005C55]/10 text-[#005C55] border border-[#005C55]/20 rounded-full">
+                                <span v-if="branch.is_main" class="px-2 py-0.5 text-[10px] font-bold bg-primary/10 text-primary border border-primary/20 rounded-full">
                                     Sede Principal
                                 </span>
                             </div>
@@ -129,7 +129,7 @@ function deleteRoom(room: Room) {
                         </div>
                         <div class="flex items-center gap-2">
                             <button 
-                                class="text-xs font-semibold text-[#005C55] hover:text-[#004742] bg-[#005C55]/10 hover:bg-[#005C55]/20 px-2.5 py-1.5 rounded-lg transition" 
+                                class="text-xs font-semibold text-primary hover:text-primary-hover bg-primary/10 hover:bg-primary/20 px-2.5 py-1.5 rounded-lg transition"
                                 @click="selectedBranchForRoom = branch"
                             >
                                 + Sillón
@@ -168,7 +168,7 @@ function deleteRoom(room: Room) {
                                 class="flex items-center justify-between p-2.5 bg-white border border-[#E2E8F0] rounded-lg shadow-2xs text-xs"
                             >
                                 <div class="flex items-center gap-2">
-                                    <Armchair class="w-3.5 h-3.5 text-[#005C55]" />
+                                    <Armchair class="w-3.5 h-3.5 text-primary" />
                                     <span class="font-medium text-[#131B2E]">{{ room.name }}</span>
                                 </div>
                                 <button class="text-[#505F76] hover:text-[#BA1A1A] transition" title="Eliminar sillón" @click="deleteRoom(room)">
@@ -188,7 +188,7 @@ function deleteRoom(room: Room) {
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
-                            <span class="p-1 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                            <span class="p-1 bg-primary/10 text-primary rounded-lg">
                                 <Building2 class="w-4 h-4" />
                             </span>
                             <h2 class="font-bold text-sm text-[#131B2E]">Registrar Nueva Sucursal</h2>
@@ -201,30 +201,30 @@ function deleteRoom(room: Room) {
                     <form class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" @submit.prevent="submitCreateBranch">
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Nombre de la Sucursal *</label>
-                            <input v-model="branchForm.name" type="text" required placeholder="Ej. Sede Central Dental" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="branchForm.name" type="text" required placeholder="Ej. Sede Central Dental" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Código Identificador</label>
-                            <input v-model="branchForm.code" type="text" placeholder="Ej. SUC-01" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="branchForm.code" type="text" placeholder="Ej. SUC-01" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Teléfono</label>
-                            <input v-model="branchForm.phone" type="text" placeholder="+58 212 555-0101" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="branchForm.phone" type="text" placeholder="+58 212 555-0101" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Dirección Física</label>
-                            <input v-model="branchForm.address" type="text" placeholder="Av. Principal, Edificio Consultorios Médicos" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="branchForm.address" type="text" placeholder="Av. Principal, Edificio Consultorios Médicos" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div class="sm:col-span-2 flex items-center justify-between pt-3 border-t border-[#E2E8F0]">
                             <label class="flex items-center gap-2 text-xs font-medium text-[#131B2E]">
-                                <input v-model="branchForm.is_main" type="checkbox" class="rounded border-[#BDC9C6] text-[#005C55] focus:ring-[#005C55]" />
+                                <input v-model="branchForm.is_main" type="checkbox" class="rounded border-[#BDC9C6] text-primary focus:ring-primary" />
                                 Definir como Sede Principal
                             </label>
                             <div class="flex items-center gap-2">
                                 <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="isCreatingBranch = false">
                                     Cancelar
                                 </button>
-                                <button type="submit" :disabled="branchForm.processing" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                                <button type="submit" :disabled="branchForm.processing" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                     Guardar Sucursal
                                 </button>
                             </div>
@@ -238,7 +238,7 @@ function deleteRoom(room: Room) {
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
-                            <span class="p-1 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                            <span class="p-1 bg-primary/10 text-primary rounded-lg">
                                 <Armchair class="w-4 h-4" />
                             </span>
                             <h2 class="font-bold text-sm text-[#131B2E]">Añadir Sillón a "{{ selectedBranchForRoom.name }}"</h2>
@@ -251,18 +251,18 @@ function deleteRoom(room: Room) {
                     <form class="space-y-4" @submit.prevent="submitCreateRoom">
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Nombre del Consultorio / Sillón *</label>
-                            <input v-model="roomForm.name" type="text" required placeholder="Ej. Sillón 1 - Cirugía" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="roomForm.name" type="text" required placeholder="Ej. Sillón 1 - Cirugía" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Código del Sillón</label>
-                            <input v-model="roomForm.code" type="text" placeholder="Ej. SIL-01" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="roomForm.code" type="text" placeholder="Ej. SIL-01" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
 
                         <div class="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                             <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="selectedBranchForRoom = null">
                                 Cancelar
                             </button>
-                            <button type="submit" :disabled="roomForm.processing" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                            <button type="submit" :disabled="roomForm.processing" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                 Crear Sillón
                             </button>
                         </div>

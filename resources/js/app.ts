@@ -3,6 +3,12 @@ import { createApp, h, type DefineComponent } from 'vue';
 import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { appUrl } from '@/lib/url';
+import { applyTheme } from '@/lib/theme';
+
+router.on('navigate', (event) => {
+    const appearance = event.detail.page.props.appearance as { theme?: string } | null | undefined;
+    applyTheme(appearance?.theme);
+});
 
 const appName = import.meta.env.VITE_APP_NAME || 'BSDental';
 
@@ -43,7 +49,7 @@ createInertiaApp({
             .mount(el);
     },
     progress: {
-        color: '#0F766E',
+        color: 'var(--color-primary)',
         showSpinner: false,
     },
 });

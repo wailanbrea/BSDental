@@ -170,7 +170,7 @@ function submitAdjustment() {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="p-1.5 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                        <span class="p-1.5 bg-primary/10 text-primary rounded-lg">
                             <Layers class="w-5 h-5" />
                         </span>
                         <h1 class="font-display-md text-2xl font-bold text-[#131B2E]">
@@ -193,10 +193,10 @@ function submitAdjustment() {
                         class="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F8FAFC] text-[#131B2E] font-medium text-xs rounded-lg border border-[#BDC9C6] transition shadow-xs"
                         @click="isCreateItemModal = true"
                     >
-                        <Plus class="w-3.5 h-3.5 text-[#005C55]" /> Nuevo Insumo
+                        <Plus class="w-3.5 h-3.5 text-primary" /> Nuevo Insumo
                     </button>
                     <button
-                        class="flex items-center gap-1.5 px-3.5 py-2 bg-[#005C55] hover:bg-[#004742] text-white font-medium text-xs rounded-lg transition shadow-xs"
+                        class="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary-hover text-white font-medium text-xs rounded-lg transition shadow-xs"
                         @click="isPurchaseModal = true"
                     >
                         <ShoppingCart class="w-3.5 h-3.5" /> Registrar Compra / Lote
@@ -209,7 +209,7 @@ function submitAdjustment() {
                 <div class="bg-white rounded-xl p-5 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-[#505F76]">Total Insumos Registrados</span>
-                        <Package class="w-4 h-4 text-[#005C55]" />
+                        <Package class="w-4 h-4 text-primary" />
                     </div>
                     <div class="mt-3">
                         <span class="text-2xl font-bold font-data-tabular text-[#131B2E]">{{ items.length }}</span>
@@ -220,10 +220,10 @@ function submitAdjustment() {
                 <div class="bg-white rounded-xl p-5 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-[#505F76]">Valor Estimado del Stock</span>
-                        <DollarSign class="w-4 h-4 text-[#005C55]" />
+                        <DollarSign class="w-4 h-4 text-primary" />
                     </div>
                     <div class="mt-3">
-                        <span class="text-2xl font-bold font-data-tabular text-[#005C55]">{{ formatMoney(totalInventoryValue) }}</span>
+                        <span class="text-2xl font-bold font-data-tabular text-primary">{{ formatMoney(totalInventoryValue) }}</span>
                     </div>
                 </div>
 
@@ -243,7 +243,7 @@ function submitAdjustment() {
                 <div class="bg-white rounded-xl p-5 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
                     <div class="flex items-center justify-between">
                         <span class="text-xs font-semibold text-[#505F76]">Almacenes / Bodegas</span>
-                        <Building2 class="w-4 h-4 text-[#005C55]" />
+                        <Building2 class="w-4 h-4 text-primary" />
                     </div>
                     <div class="mt-3">
                         <span class="text-2xl font-bold font-data-tabular text-[#131B2E]">{{ warehouses.length }}</span>
@@ -260,14 +260,14 @@ function submitAdjustment() {
                         v-model="searchQuery"
                         type="text"
                         placeholder="Buscar por nombre o SKU..."
-                        class="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] focus:outline-none focus:border-[#005C55] focus:bg-white transition placeholder:text-[#505F76]"
+                        class="w-full pl-9 pr-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] focus:outline-none focus:border-primary focus:bg-white transition placeholder:text-[#505F76]"
                     />
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
                     <select
                         v-model="selectedCategory"
-                        class="px-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] focus:outline-none focus:border-[#005C55] focus:bg-white"
+                        class="px-3 py-1.5 text-xs bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] focus:outline-none focus:border-primary focus:bg-white"
                     >
                         <option value="">Todas las Categorías</option>
                         <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
@@ -323,7 +323,7 @@ function submitAdjustment() {
                                 <td class="px-4 py-2.5 text-[#505F76]">{{ it.category_name }}</td>
                                 <td class="px-4 py-2.5 text-right font-data-tabular text-[#131B2E]">{{ formatMoney(it.cost_price) }}</td>
                                 <td class="px-4 py-2.5 text-center font-data-tabular text-[#505F76]">{{ it.min_stock }} {{ it.unit }}</td>
-                                <td class="px-4 py-2.5 text-right font-data-tabular font-bold" :class="it.is_low_stock ? 'text-[#BA1A1A]' : 'text-[#005C55]'">
+                                <td class="px-4 py-2.5 text-right font-data-tabular font-bold" :class="it.is_low_stock ? 'text-[#BA1A1A]' : 'text-primary'">
                                     {{ it.total_stock }} {{ it.unit }}
                                 </td>
                                 <td class="px-4 py-2.5 text-center">
@@ -342,7 +342,7 @@ function submitAdjustment() {
                                 <td class="px-5 py-2.5 text-right">
                                     <Link
                                         :href="`/inventory/items/${it.id}/kardex`"
-                                        class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#005C55] hover:text-[#004742] bg-[#005C55]/5 hover:bg-[#005C55]/10 rounded-md transition"
+                                        class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-primary hover:text-primary-hover bg-primary/5 hover:bg-primary/10 rounded-md transition"
                                     >
                                         <FileText class="w-3 h-3" /> Ver Kardex
                                     </Link>
@@ -415,7 +415,7 @@ function submitAdjustment() {
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
-                            <span class="p-1 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                            <span class="p-1 bg-primary/10 text-primary rounded-lg">
                                 <Plus class="w-4 h-4" />
                             </span>
                             <h2 class="font-bold text-sm text-[#131B2E]">Crear Nuevo Insumo</h2>
@@ -428,21 +428,21 @@ function submitAdjustment() {
                     <form class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" @submit.prevent="submitNewItem">
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Categoría *</label>
-                            <select v-model="itemForm.category_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="itemForm.category_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option v-for="c in categories" :key="c.id" :value="c.id">{{ c.name }}</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">SKU / Código</label>
-                            <input v-model="itemForm.sku" type="text" placeholder="Ej. MAT-RES-01" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="itemForm.sku" type="text" placeholder="Ej. MAT-RES-01" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Nombre del Insumo *</label>
-                            <input v-model="itemForm.name" type="text" required placeholder="Ej. Resina Filtek Z350 XT A2" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="itemForm.name" type="text" required placeholder="Ej. Resina Filtek Z350 XT A2" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Unidad de Presentación</label>
-                            <select v-model="itemForm.unit" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="itemForm.unit" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option value="unit">Unidad</option>
                                 <option value="box">Caja</option>
                                 <option value="syringe">Jeringa</option>
@@ -454,14 +454,14 @@ function submitAdjustment() {
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Stock Mínimo de Alerta</label>
-                            <input v-model.number="itemForm.min_stock" type="number" min="0" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                            <input v-model.number="itemForm.min_stock" type="number" min="0" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                         </div>
 
                         <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                             <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="isCreateItemModal = false">
                                 Cancelar
                             </button>
-                            <button type="submit" :disabled="itemForm.processing" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                            <button type="submit" :disabled="itemForm.processing" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                 Guardar Insumo
                             </button>
                         </div>
@@ -474,7 +474,7 @@ function submitAdjustment() {
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
-                            <span class="p-1 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                            <span class="p-1 bg-primary/10 text-primary rounded-lg">
                                 <ShoppingCart class="w-4 h-4" />
                             </span>
                             <h2 class="font-bold text-sm text-[#131B2E]">Registrar Ingreso por Compra (Lote)</h2>
@@ -487,38 +487,38 @@ function submitAdjustment() {
                     <form class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" @submit.prevent="submitPurchase">
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Insumo *</label>
-                            <select v-model="purchaseForm.inventory_item_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="purchaseForm.inventory_item_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option v-for="it in items" :key="it.id" :value="it.id">{{ it.name }}</option>
                             </select>
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Almacén / Bodega de Destino *</label>
-                            <select v-model="purchaseForm.warehouse_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="purchaseForm.warehouse_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Número de Lote *</label>
-                            <input v-model="purchaseForm.batch_number" type="text" required placeholder="Ej. LOT-2026-08" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="purchaseForm.batch_number" type="text" required placeholder="Ej. LOT-2026-08" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Fecha de Vencimiento</label>
-                            <input v-model="purchaseForm.expires_at" type="date" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="purchaseForm.expires_at" type="date" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Cantidad *</label>
-                            <input v-model.number="purchaseForm.quantity" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                            <input v-model.number="purchaseForm.quantity" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Costo Unitario ($) *</label>
-                            <input v-model.number="purchaseForm.cost_per_unit" type="number" step="0.01" min="0" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                            <input v-model.number="purchaseForm.cost_per_unit" type="number" step="0.01" min="0" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                         </div>
 
                         <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                             <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="isPurchaseModal = false">
                                 Cancelar
                             </button>
-                            <button type="submit" :disabled="purchaseForm.processing" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                            <button type="submit" :disabled="purchaseForm.processing" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                 Registrar Ingreso
                             </button>
                         </div>
@@ -531,7 +531,7 @@ function submitAdjustment() {
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
-                            <span class="p-1 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                            <span class="p-1 bg-primary/10 text-primary rounded-lg">
                                 <SlidersHorizontal class="w-4 h-4" />
                             </span>
                             <h2 class="font-bold text-sm text-[#131B2E]">Ajuste Manual de Inventario / Merma</h2>
@@ -544,13 +544,13 @@ function submitAdjustment() {
                     <form class="grid grid-cols-1 sm:grid-cols-2 gap-3.5" @submit.prevent="submitAdjustment">
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Insumo a Ajustar *</label>
-                            <select v-model="adjustmentForm.inventory_item_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="adjustmentForm.inventory_item_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option v-for="it in items" :key="it.id" :value="it.id">{{ it.name }}</option>
                             </select>
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Tipo de Ajuste *</label>
-                            <select v-model="adjustmentForm.type" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="adjustmentForm.type" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option value="adjustment_in">Ingreso Manual (+)</option>
                                 <option value="adjustment_out">Egreso Manual (-)</option>
                                 <option value="waste_loss">Merma / Rotura / Caducado (-)</option>
@@ -558,24 +558,24 @@ function submitAdjustment() {
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Almacén *</label>
-                            <select v-model="adjustmentForm.warehouse_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="adjustmentForm.warehouse_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option v-for="w in warehouses" :key="w.id" :value="w.id">{{ w.name }}</option>
                             </select>
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Cantidad a Ajustar *</label>
-                            <input v-model.number="adjustmentForm.quantity" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                            <input v-model.number="adjustmentForm.quantity" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Motivo / Justificación *</label>
-                            <textarea v-model="adjustmentForm.reason" required rows="2" placeholder="Explica la causa del ajuste (ej. Frasco quebrado en gabinete 2, corrección de conteo físico)..." class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]"></textarea>
+                            <textarea v-model="adjustmentForm.reason" required rows="2" placeholder="Explica la causa del ajuste (ej. Frasco quebrado en gabinete 2, corrección de conteo físico)..." class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary"></textarea>
                         </div>
 
                         <div class="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                             <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="isAdjustmentModal = false">
                                 Cancelar
                             </button>
-                            <button type="submit" :disabled="adjustmentForm.processing" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                            <button type="submit" :disabled="adjustmentForm.processing" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                 Guardar Ajuste
                             </button>
                         </div>

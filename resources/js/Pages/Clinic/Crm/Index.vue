@@ -101,7 +101,7 @@ function completeTask(id: string) {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="p-1.5 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                        <span class="p-1.5 bg-primary/10 text-primary rounded-lg">
                             <MessageSquare class="w-5 h-5" />
                         </span>
                         <h1 class="font-display-md text-2xl font-bold text-[#131B2E]">
@@ -115,7 +115,7 @@ function completeTask(id: string) {
 
                 <div class="flex items-center gap-3">
                     <button
-                        class="flex items-center gap-1.5 px-3.5 py-2 bg-[#005C55] hover:bg-[#004742] text-white font-medium text-xs rounded-lg transition shadow-xs"
+                        class="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary-hover text-white font-medium text-xs rounded-lg transition shadow-xs"
                         @click="isTaskModal = true"
                     >
                         <Plus class="w-3.5 h-3.5" /> Nueva Tarea de Seguimiento
@@ -139,7 +139,7 @@ function completeTask(id: string) {
                         <div class="text-[10px] font-bold uppercase tracking-wider text-[#505F76] truncate" :title="stg.name">
                             {{ stg.name }}
                         </div>
-                        <div class="text-xl font-bold font-data-tabular text-[#005C55]">
+                        <div class="text-xl font-bold font-data-tabular text-primary">
                             {{ stg.profiles_count }}
                         </div>
                     </div>
@@ -152,7 +152,7 @@ function completeTask(id: string) {
                     <div class="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                         <div>
                             <h2 class="font-section-title text-[#131B2E] flex items-center gap-2">
-                                <PhoneCall class="w-4 h-4 text-[#005C55]" /> Tareas de Seguimiento Clínico
+                                <PhoneCall class="w-4 h-4 text-primary" /> Tareas de Seguimiento Clínico
                             </h2>
                             <p class="text-xs text-[#505F76]">Post-operatorios, reactivaciones y presupuestos en evaluación</p>
                         </div>
@@ -178,7 +178,7 @@ function completeTask(id: string) {
 
                                 <button
                                     v-if="t.status !== 'completed'"
-                                    class="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-[#005C55] hover:text-[#004742] bg-[#005C55]/10 hover:bg-[#005C55]/20 rounded-lg transition"
+                                    class="flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-primary hover:text-primary-hover bg-primary/10 hover:bg-primary/20 rounded-lg transition"
                                     @click="completeTask(t.id)"
                                 >
                                     <Check class="w-3.5 h-3.5" /> Completar
@@ -192,7 +192,7 @@ function completeTask(id: string) {
                                 <span>
                                     Paciente: <strong class="text-[#131B2E]">{{ t.patient?.full_name }}</strong> ({{ t.patient?.phone || 'Sin tel.' }})
                                 </span>
-                                <span>Vence: <strong class="text-[#005C55] font-mono">{{ t.due_date }}</strong></span>
+                                <span>Vence: <strong class="text-primary font-mono">{{ t.due_date }}</strong></span>
                             </div>
                         </div>
                     </div>
@@ -203,7 +203,7 @@ function completeTask(id: string) {
                     <div class="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
                         <div>
                             <h2 class="font-section-title text-[#131B2E] flex items-center gap-2">
-                                <Clock class="w-4 h-4 text-[#005C55]" /> Cola de Recordatorios WhatsApp
+                                <Clock class="w-4 h-4 text-primary" /> Cola de Recordatorios WhatsApp
                             </h2>
                             <p class="text-xs text-[#505F76]">Mensajería automática de 48h, 24h y 2h antes de la cita</p>
                         </div>
@@ -221,7 +221,7 @@ function completeTask(id: string) {
                         >
                             <div class="flex items-center justify-between">
                                 <div class="flex items-center gap-2">
-                                    <span class="font-mono text-[#005C55] font-bold">{{ n.recipient }}</span>
+                                    <span class="font-mono text-primary font-bold">{{ n.recipient }}</span>
                                     <span class="text-[#505F76]">({{ n.patient?.full_name || 'Paciente' }})</span>
                                 </div>
                                 <span :class="['px-2 py-0.5 rounded-full text-[10px] font-bold border', notificationBadge(n.status).class]">
@@ -242,7 +242,7 @@ function completeTask(id: string) {
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
-                            <span class="p-1 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                            <span class="p-1 bg-primary/10 text-primary rounded-lg">
                                 <Plus class="w-4 h-4" />
                             </span>
                             <h2 class="font-bold text-sm text-[#131B2E]">Programar Tarea de Seguimiento</h2>
@@ -256,7 +256,7 @@ function completeTask(id: string) {
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                             <div>
                                 <label class="block text-xs font-semibold text-[#505F76] mb-1">Tipo de Tarea *</label>
-                                <select v-model="taskForm.type" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                                <select v-model="taskForm.type" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                     <option value="post_op">Post-Operatorio</option>
                                     <option value="no_show">Cita no Atendida (No-Show)</option>
                                     <option value="quote_pending">Presupuesto Pendiente</option>
@@ -270,25 +270,25 @@ function completeTask(id: string) {
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-[#505F76] mb-1">Fecha de Vencimiento *</label>
-                                <input v-model="taskForm.due_date" type="date" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                                <input v-model="taskForm.due_date" type="date" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                             </div>
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Título de la Tarea *</label>
-                            <input v-model="taskForm.title" type="text" required placeholder="Ej. Llamar para verificar estado tras exodoncia" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="taskForm.title" type="text" required placeholder="Ej. Llamar para verificar estado tras exodoncia" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Observaciones</label>
-                            <textarea v-model="taskForm.notes" rows="2" placeholder="Detalles clínicos o instrucciones para la recepcionista..." class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]"></textarea>
+                            <textarea v-model="taskForm.notes" rows="2" placeholder="Detalles clínicos o instrucciones para la recepcionista..." class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary"></textarea>
                         </div>
 
                         <div class="flex justify-end gap-2 pt-3 border-t border-[#E2E8F0]">
                             <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="isTaskModal = false">
                                 Cancelar
                             </button>
-                            <button type="submit" :disabled="taskForm.processing" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                            <button type="submit" :disabled="taskForm.processing" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                 Crear Tarea
                             </button>
                         </div>

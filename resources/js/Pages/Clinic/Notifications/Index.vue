@@ -76,7 +76,7 @@ function iconFor(type: string) {
 function severityClasses(severity: NotificationItem['severity']) {
     if (severity === 'critical') return 'border-[#F5A3A0] bg-[#FFF1F0] text-[#B42318]'
     if (severity === 'warning') return 'border-[#FEC84B] bg-[#FFFAEB] text-[#93370D]'
-    if (severity === 'success') return 'border-[#B7D9D4] bg-[#F1FAF8] text-[#006B63]'
+    if (severity === 'success') return 'border-primary-border bg-primary-subtle text-primary-container'
     return 'border-[#B4C5FF] bg-[#F0F2FF] text-[#2458C6]'
 }
 
@@ -98,11 +98,11 @@ function paginationLabel(label: string) {
         <div class="mx-auto max-w-6xl space-y-5">
             <header class="flex flex-col gap-4 border-b border-[#BDC9C6] pb-5 md:flex-row md:items-end md:justify-between">
                 <div>
-                    <p class="text-xs font-bold uppercase tracking-[0.14em] text-[#007D73]">Operación clínica</p>
+                    <p class="text-xs font-bold uppercase tracking-[0.14em] text-primary-container">Operación clínica</p>
                     <h1 class="mt-1 text-2xl font-semibold tracking-tight text-[#131B2E]">Centro de notificaciones</h1>
                     <p class="mt-1 text-sm text-[#667085]">Alertas internas, tareas y eventos que requieren atención.</p>
                 </div>
-                <button v-if="unreadOnPage" type="button" class="inline-flex h-10 items-center justify-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-[#005C55] hover:bg-[#F1FAF8]" @click="markAllRead">
+                <button v-if="unreadOnPage" type="button" class="inline-flex h-10 items-center justify-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary hover:bg-primary-subtle" @click="markAllRead">
                     <CheckCheck class="h-4 w-4" /> Marcar todas como leídas
                 </button>
             </header>
@@ -120,7 +120,7 @@ function paginationLabel(label: string) {
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <span v-if="!notification.read_at" class="h-2 w-2 rounded-full bg-[#007D73]"></span>
+                            <span v-if="!notification.read_at" class="h-2 w-2 rounded-full bg-primary-container"></span>
                             <h2 class="text-sm font-bold text-[#131B2E]">{{ notification.title }}</h2>
                             <span class="border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide" :class="severityClasses(notification.severity)">{{ notification.severity }}</span>
                         </div>
@@ -129,20 +129,20 @@ function paginationLabel(label: string) {
                     </div>
                     <div class="flex items-center gap-2 md:justify-end">
                         <button v-if="!notification.read_at" type="button" class="inline-flex h-9 items-center gap-2 border border-[#9AAEAA] bg-white px-3 text-xs font-semibold text-[#344054] hover:bg-[#F1F5F9]" @click="markRead(notification)"><CheckCircle2 class="h-4 w-4" /> Marcar leída</button>
-                        <button v-if="notification.action_url" type="button" class="inline-flex h-9 items-center gap-1 bg-[#005C55] px-3 text-xs font-semibold text-white hover:bg-[#004C47]" @click="markRead(notification, true)">Abrir <ChevronRight class="h-4 w-4" /></button>
+                        <button v-if="notification.action_url" type="button" class="inline-flex h-9 items-center gap-1 bg-primary px-3 text-xs font-semibold text-white hover:bg-[#004C47]" @click="markRead(notification, true)">Abrir <ChevronRight class="h-4 w-4" /></button>
                     </div>
                 </article>
             </section>
 
             <section v-else class="border border-dashed border-[#9AAEAA] bg-white px-6 py-16 text-center">
-                <div class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-[#D8ECE9] text-[#005C55]"><CheckCheck class="h-6 w-6" /></div>
+                <div class="mx-auto grid h-12 w-12 place-items-center rounded-full bg-primary-selected text-primary"><CheckCheck class="h-6 w-6" /></div>
                 <h2 class="mt-4 text-lg font-semibold text-[#131B2E]">Todo al día</h2>
                 <p class="mt-1 text-sm text-[#667085]">No hay notificaciones que coincidan con estos filtros.</p>
             </section>
 
             <nav v-if="notificationPage.links.length > 3" class="flex flex-wrap items-center justify-between gap-3 text-xs text-[#667085]">
                 <span>Mostrando {{ notificationPage.from }}–{{ notificationPage.to }} de {{ notificationPage.total }}</span>
-                <div class="flex gap-1"><Link v-for="link in notificationPage.links" :key="link.label" :href="link.url || '#'" class="grid min-h-9 min-w-9 place-items-center border px-2" :class="link.active ? 'border-[#005C55] bg-[#005C55] text-white' : 'border-[#D8E0DE] bg-white text-[#52615E]'" :aria-disabled="!link.url"><span>{{ paginationLabel(link.label) }}</span></Link></div>
+                <div class="flex gap-1"><Link v-for="link in notificationPage.links" :key="link.label" :href="link.url || '#'" class="grid min-h-9 min-w-9 place-items-center border px-2" :class="link.active ? 'border-primary bg-primary text-white' : 'border-[#D8E0DE] bg-white text-[#52615E]'" :aria-disabled="!link.url"><span>{{ paginationLabel(link.label) }}</span></Link></div>
             </nav>
 
             <div class="grid gap-3 md:grid-cols-3">

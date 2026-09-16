@@ -114,7 +114,7 @@ function movementLabel(type: string) {
                 <div class="bg-white rounded-xl p-5 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
                     <span class="text-xs font-semibold text-[#505F76]">Stock Total Disponible</span>
                     <div class="mt-2 flex items-baseline gap-2">
-                        <span class="text-3xl font-bold font-data-tabular" :class="kardex.total_stock <= kardex.item.min_stock ? 'text-[#BA1A1A]' : 'text-[#005C55]'">
+                        <span class="text-3xl font-bold font-data-tabular" :class="kardex.total_stock <= kardex.item.min_stock ? 'text-[#BA1A1A]' : 'text-primary'">
                             {{ kardex.total_stock }}
                         </span>
                         <span class="text-xs text-[#505F76] font-medium">{{ kardex.item.unit }}</span>
@@ -150,7 +150,7 @@ function movementLabel(type: string) {
                         class="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg text-xs space-y-1"
                     >
                         <div class="flex justify-between items-center">
-                            <span class="font-mono font-bold text-[#005C55]">Lote: {{ b.batch_number }}</span>
+                            <span class="font-mono font-bold text-primary">Lote: {{ b.batch_number }}</span>
                             <span class="font-bold text-[#131B2E]">{{ b.current_quantity }} {{ kardex.item.unit }}</span>
                         </div>
                         <p class="text-[11px] text-[#505F76]">Bodega: {{ b.warehouse?.name || 'Principal' }}</p>

@@ -199,7 +199,7 @@ function submitCharge() {
                             <h1 class="font-display-md text-2xl font-bold text-[#131B2E]">
                                 Facturación & Cobros: {{ patient.full_name }}
                             </h1>
-                            <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-[#005C55]/10 text-[#005C55]">
+                            <span class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-primary/10 text-primary">
                                 {{ patient.record_number }}
                             </span>
                         </div>
@@ -220,10 +220,10 @@ function submitCharge() {
                         class="flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-[#F8FAFC] text-[#131B2E] font-medium text-xs rounded-lg border border-[#BDC9C6] transition shadow-xs"
                         @click="isChargeModal = true"
                     >
-                        <Plus class="w-3.5 h-3.5 text-[#005C55]" /> Nuevo Cargo
+                        <Plus class="w-3.5 h-3.5 text-primary" /> Nuevo Cargo
                     </button>
                     <button
-                        class="flex items-center gap-1.5 px-3.5 py-2 bg-[#005C55] hover:bg-[#004742] text-white font-medium text-xs rounded-lg transition shadow-xs"
+                        class="flex items-center gap-1.5 px-3.5 py-2 bg-primary hover:bg-primary-hover text-white font-medium text-xs rounded-lg transition shadow-xs"
                         @click="isPaymentModal = true"
                     >
                         <CreditCard class="w-3.5 h-3.5" /> Registrar Cobro
@@ -239,10 +239,10 @@ function submitCharge() {
                         <span class="text-2xl font-bold font-data-tabular text-[#131B2E]">{{ formatMoney(totalCharged) }}</span>
                     </div>
                 </div>
-                <div v-if="payments.some(payment => payment.unallocated_amount > 0)" class="bg-[#F1FAF8] rounded-xl p-5 border border-[#B7D9D4] shadow-xs flex flex-col justify-between">
-                    <span class="text-xs font-semibold text-[#006B63]">Crédito pendiente de aplicación manual</span>
+                <div v-if="payments.some(payment => payment.unallocated_amount > 0)" class="bg-primary-subtle rounded-xl p-5 border border-primary-border shadow-xs flex flex-col justify-between">
+                    <span class="text-xs font-semibold text-primary-container">Crédito pendiente de aplicación manual</span>
                     <div class="mt-2">
-                        <span class="text-2xl font-bold font-data-tabular text-[#006B63]">{{ formatMoney(payments.reduce((total, payment) => total + payment.unallocated_amount, 0)) }}</span>
+                        <span class="text-2xl font-bold font-data-tabular text-primary-container">{{ formatMoney(payments.reduce((total, payment) => total + payment.unallocated_amount, 0)) }}</span>
                     </div>
                     <p class="mt-1 text-[11px] text-[#506B66]">No se aplica automáticamente a cargos.</p>
                 </div>
@@ -257,7 +257,7 @@ function submitCharge() {
                 <div class="bg-white rounded-xl p-5 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
                     <span class="text-xs font-semibold text-[#505F76]">Saldo Pendiente (CxC)</span>
                     <div class="mt-2">
-                        <span class="text-2xl font-bold font-data-tabular" :class="balanceDue > 0 ? 'text-[#BA1A1A]' : 'text-[#005C55]'">
+                        <span class="text-2xl font-bold font-data-tabular" :class="balanceDue > 0 ? 'text-[#BA1A1A]' : 'text-primary'">
                             {{ formatMoney(balanceDue) }}
                         </span>
                     </div>
@@ -288,7 +288,7 @@ function submitCharge() {
                         <tbody class="divide-y divide-[#E2E8F0]">
                             <tr v-for="chg in charges" :key="chg.id" class="hover:bg-[#F8FAFC] transition-colors h-12">
                                 <td class="px-5 py-2.5">
-                                    <Link :href="`/charges/${chg.id}`" class="inline-flex items-center gap-1.5 font-mono font-bold text-[#005C55] hover:underline">
+                                    <Link :href="`/charges/${chg.id}`" class="inline-flex items-center gap-1.5 font-mono font-bold text-primary hover:underline">
                                         {{ chg.charge_number }} <ExternalLink class="h-3 w-3" />
                                     </Link>
                                 </td>
@@ -338,7 +338,7 @@ function submitCharge() {
                     >
                         <div>
                             <div class="flex items-center gap-2">
-                                <span class="font-mono font-bold text-[#005C55] text-sm">{{ pay.payment_number }}</span>
+                                <span class="font-mono font-bold text-primary text-sm">{{ pay.payment_number }}</span>
                                 <span class="font-bold text-[#131B2E] text-sm">{{ formatMoney(pay.total_amount) }}</span>
                                 <span class="px-2 py-0.5 bg-white border border-[#E2E8F0] text-[#505F76] rounded text-[10px] uppercase font-bold">
                                     {{ statusLabel(pay.status) }}
@@ -402,7 +402,7 @@ function submitCharge() {
                     <form class="space-y-4" @submit.prevent="submitAllocation">
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Cargo pendiente *</label>
-                            <select v-model="allocationForm.patient_charge_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" @change="updateAllocationAmount">
+                            <select v-model="allocationForm.patient_charge_id" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" @change="updateAllocationAmount">
                                 <option v-for="charge in outstandingCharges" :key="charge.id" :value="charge.id">
                                     {{ charge.charge_number }} • {{ charge.concept }} • Saldo: {{ formatMoney(charge.balance_due) }}
                                 </option>
@@ -412,14 +412,14 @@ function submitCharge() {
 
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Monto a asignar ($) *</label>
-                            <input v-model.number="allocationForm.amount" type="number" step="0.01" min="0.01" :max="allocationMaximum" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                            <input v-model.number="allocationForm.amount" type="number" step="0.01" min="0.01" :max="allocationMaximum" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                             <p class="mt-1 text-[11px] text-[#505F76]">Máximo conciliable: {{ formatMoney(allocationMaximum) }}</p>
                             <p v-if="allocationForm.errors.amount" class="mt-1 text-xs text-[#BA1A1A]">{{ allocationForm.errors.amount }}</p>
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Motivo de la aplicación *</label>
-                            <textarea v-model="allocationForm.reason" required maxlength="255" rows="2" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <textarea v-model="allocationForm.reason" required maxlength="255" rows="2" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                             <p v-if="allocationForm.errors.reason" class="mt-1 text-xs text-[#BA1A1A]">{{ allocationForm.errors.reason }}</p>
                         </div>
 
@@ -427,7 +427,7 @@ function submitCharge() {
                             <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="allocationPayment = null">
                                 Cancelar
                             </button>
-                            <button type="submit" :disabled="allocationForm.processing || allocationMaximum <= 0" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                            <button type="submit" :disabled="allocationForm.processing || allocationMaximum <= 0" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                 Confirmar asignación
                             </button>
                         </div>
@@ -451,19 +451,19 @@ function submitCharge() {
                     <form class="space-y-4" @submit.prevent="submitRefund">
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Monto del reembolso ($) *</label>
-                            <input v-model.number="refundForm.amount" type="number" step="0.01" min="0.01" :max="refundableMaximum" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                            <input v-model.number="refundForm.amount" type="number" step="0.01" min="0.01" :max="refundableMaximum" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                             <p v-if="refundForm.errors.amount" class="mt-1 text-xs text-[#BA1A1A]">{{ refundForm.errors.amount }}</p>
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Motivo obligatorio *</label>
-                            <textarea v-model="refundForm.reason" rows="2" maxlength="255" required placeholder="Explique la causa para la bitácora financiera..." class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]"></textarea>
+                            <textarea v-model="refundForm.reason" rows="2" maxlength="255" required placeholder="Explique la causa para la bitácora financiera..." class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary"></textarea>
                             <p v-if="refundForm.errors.reason" class="mt-1 text-xs text-[#BA1A1A]">{{ refundForm.errors.reason }}</p>
                         </div>
 
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Salida de efectivo físico</label>
-                            <select v-model="refundForm.cash_session_id" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]">
+                            <select v-model="refundForm.cash_session_id" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
                                 <option value="">No afecta efectivo físico (Transferencia / Tarjeta)</option>
                                 <option v-if="activeCashSession" :value="activeCashSession.id">Registrar egreso de efectivo en la caja abierta</option>
                             </select>
@@ -487,7 +487,7 @@ function submitCharge() {
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
-                            <span class="p-1 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                            <span class="p-1 bg-primary/10 text-primary rounded-lg">
                                 <CreditCard class="w-4 h-4" />
                             </span>
                             <h2 class="font-bold text-sm text-[#131B2E]">Registrar Cobro al Paciente</h2>
@@ -500,10 +500,10 @@ function submitCharge() {
                     <form class="space-y-4" @submit.prevent="submitPayment">
                         <div class="flex items-center justify-between">
                             <div>
-                                <p class="text-xs font-bold uppercase tracking-wider text-[#005C55]">Desglose de Pago</p>
+                                <p class="text-xs font-bold uppercase tracking-wider text-primary">Desglose de Pago</p>
                                 <p class="text-[11px] text-[#505F76]">Soporte para cobros divididos en múltiples métodos</p>
                             </div>
-                            <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-[#005C55] border border-[#005C55]/30 rounded-lg hover:bg-[#005C55]/10" @click="addPaymentSplit">
+                            <button type="button" class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-primary border border-primary/30 rounded-lg hover:bg-primary/10" @click="addPaymentSplit">
                                 <Plus class="h-3.5 w-3.5" /> Añadir método
                             </button>
                         </div>
@@ -519,7 +519,7 @@ function submitCharge() {
                             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 <div>
                                     <label class="mb-1 block text-xs font-semibold text-[#505F76]">Método de pago</label>
-                                    <select v-model="split.method" class="w-full rounded-lg border border-[#BDC9C6] bg-white px-3 py-2 text-xs text-[#131B2E] focus:border-[#005C55]">
+                                    <select v-model="split.method" class="w-full rounded-lg border border-[#BDC9C6] bg-white px-3 py-2 text-xs text-[#131B2E] focus:border-primary">
                                         <option value="cash">Efectivo</option>
                                         <option value="credit_card">Tarjeta de crédito</option>
                                         <option value="debit_card">Tarjeta de débito</option>
@@ -530,26 +530,26 @@ function submitCharge() {
                                 </div>
                                 <div>
                                     <label class="mb-1 block text-xs font-semibold text-[#505F76]">Monto ($) *</label>
-                                    <input v-model.number="split.amount" type="number" step="0.01" min="0.01" required class="w-full rounded-lg border border-[#BDC9C6] bg-white px-3 py-2 font-mono text-xs text-[#131B2E] focus:border-[#005C55]" />
+                                    <input v-model.number="split.amount" type="number" step="0.01" min="0.01" required class="w-full rounded-lg border border-[#BDC9C6] bg-white px-3 py-2 font-mono text-xs text-[#131B2E] focus:border-primary" />
                                 </div>
                             </div>
 
                             <div>
                                 <label class="mb-1 block text-xs font-semibold text-[#505F76]">Referencia / Voucher</label>
-                                <input v-model="split.reference_code" type="text" maxlength="100" placeholder="Número de confirmación o recibo físico" class="w-full rounded-lg border border-[#BDC9C6] bg-white px-3 py-2 text-xs text-[#131B2E] focus:border-[#005C55]" />
+                                <input v-model="split.reference_code" type="text" maxlength="100" placeholder="Número de confirmación o recibo físico" class="w-full rounded-lg border border-[#BDC9C6] bg-white px-3 py-2 text-xs text-[#131B2E] focus:border-primary" />
                             </div>
                         </div>
 
                         <div class="flex items-center justify-between border-y border-[#E2E8F0] py-3">
                             <span class="text-xs font-bold text-[#505F76]">Total del recibo:</span>
-                            <span class="font-data-tabular text-xl font-bold text-[#005C55]">{{ formatMoney(paymentTotal) }}</span>
+                            <span class="font-data-tabular text-xl font-bold text-primary">{{ formatMoney(paymentTotal) }}</span>
                         </div>
 
                         <div class="flex justify-end gap-2 pt-2">
                             <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="isPaymentModal = false">
                                 Cancelar
                             </button>
-                            <button type="submit" :disabled="paymentForm.processing || paymentTotal <= 0 || (paymentIncludesCash && !activeCashSession)" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                            <button type="submit" :disabled="paymentForm.processing || paymentTotal <= 0 || (paymentIncludesCash && !activeCashSession)" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                 Registrar Pago
                             </button>
                         </div>
@@ -562,7 +562,7 @@ function submitCharge() {
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
-                            <span class="p-1 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                            <span class="p-1 bg-primary/10 text-primary rounded-lg">
                                 <Plus class="w-4 h-4" />
                             </span>
                             <h2 class="font-bold text-sm text-[#131B2E]">Generar Cargo Clínico</h2>
@@ -575,16 +575,16 @@ function submitCharge() {
                     <form class="space-y-4" @submit.prevent="submitCharge">
                         <div>
                             <label class="block text-xs font-semibold text-[#505F76] mb-1">Concepto del Cargo *</label>
-                            <input v-model="chargeForm.concept" type="text" required placeholder="Ej. Profilaxis + Restauración Pieza 16" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-[#005C55]" />
+                            <input v-model="chargeForm.concept" type="text" required placeholder="Ej. Profilaxis + Restauración Pieza 16" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary" />
                         </div>
                         <div class="grid grid-cols-2 gap-3.5">
                             <div>
                                 <label class="block text-xs font-semibold text-[#505F76] mb-1">Monto ($) *</label>
-                                <input v-model.number="chargeForm.amount" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                                <input v-model.number="chargeForm.amount" type="number" step="0.01" min="0.01" required class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-[#505F76] mb-1">Impuestos ($)</label>
-                                <input v-model.number="chargeForm.tax_amount" type="number" step="0.01" min="0" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-[#005C55]" />
+                                <input v-model.number="chargeForm.tax_amount" type="number" step="0.01" min="0" class="w-full px-3 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs font-mono focus:bg-white focus:border-primary" />
                             </div>
                         </div>
 
@@ -592,7 +592,7 @@ function submitCharge() {
                             <button type="button" class="px-4 py-2 bg-white border border-[#BDC9C6] text-[#505F76] text-xs font-medium rounded-lg hover:bg-[#F8FAFC]" @click="isChargeModal = false">
                                 Cancelar
                             </button>
-                            <button type="submit" :disabled="chargeForm.processing" class="px-4 py-2 bg-[#005C55] hover:bg-[#004742] text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
+                            <button type="submit" :disabled="chargeForm.processing" class="px-4 py-2 bg-primary hover:bg-primary-hover text-white text-xs font-bold rounded-lg transition disabled:opacity-50">
                                 Crear Cargo
                             </button>
                         </div>

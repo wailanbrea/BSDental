@@ -65,6 +65,11 @@ class HandleInertiaRequests extends Middleware
                     ];
                 },
             ],
+            'appearance' => fn (): array => [
+                'theme' => \App\Core\Support\ClinicTheme::normalize(
+                    app(TenantContext::class)->current()?->settings['theme'] ?? null
+                ),
+            ],
             'clinic' => function (): ?array {
                 $context = app(TenantContext::class);
                 if (! $context->check()) {
@@ -79,6 +84,7 @@ class HandleInertiaRequests extends Middleware
                     return [
                         'name' => $profile !== null ? $profile->clinic_name : $tenant->name,
                         'trade_name' => $profile?->trade_name,
+                        'theme' => \App\Core\Support\ClinicTheme::normalize($tenant->settings['theme'] ?? null),
                     ];
                 });
             },

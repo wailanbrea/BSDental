@@ -87,7 +87,7 @@ function exportCsv() {
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-[#E2E8F0]">
                 <div>
                     <div class="flex items-center gap-2">
-                        <span class="p-1.5 bg-[#005C55]/10 text-[#005C55] rounded-lg">
+                        <span class="p-1.5 bg-primary/10 text-primary rounded-lg">
                             <BarChart3 class="w-5 h-5" />
                         </span>
                         <h1 class="font-display-md text-2xl font-bold text-[#131B2E]">
@@ -105,7 +105,7 @@ function exportCsv() {
                         <input v-model="localStart" type="date" class="bg-transparent text-[#131B2E] border-none focus:outline-none font-mono text-xs" />
                         <span class="text-[#505F76]">hasta</span>
                         <input v-model="localEnd" type="date" class="bg-transparent text-[#131B2E] border-none focus:outline-none font-mono text-xs" />
-                        <button class="ml-1 px-2.5 py-1 bg-[#005C55] hover:bg-[#004742] text-white font-bold rounded-md transition" @click="filterPeriod">
+                        <button class="ml-1 px-2.5 py-1 bg-primary hover:bg-primary-hover text-white font-bold rounded-md transition" @click="filterPeriod">
                             Filtrar
                         </button>
                     </div>
@@ -124,7 +124,7 @@ function exportCsv() {
                 <div class="bg-white rounded-xl p-5 border border-[#E2E8F0] shadow-xs flex flex-col justify-between">
                     <div class="flex items-center justify-between text-xs font-semibold text-[#505F76]">
                         <span>Producción Clínica</span>
-                        <TrendingUp class="w-4 h-4 text-[#005C55]" />
+                        <TrendingUp class="w-4 h-4 text-primary" />
                     </div>
                     <div class="mt-3">
                         <span class="text-2xl font-bold font-data-tabular text-[#131B2E]">{{ formatMoney(kpis.production) }}</span>
@@ -227,7 +227,7 @@ function exportCsv() {
                 <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs p-5 space-y-4">
                     <div class="border-b border-[#E2E8F0] pb-3">
                         <h2 class="font-section-title text-[#131B2E] flex items-center gap-2">
-                            <Users class="w-4 h-4 text-[#005C55]" /> Productividad por Odontólogo
+                            <Users class="w-4 h-4 text-primary" /> Productividad por Odontólogo
                         </h2>
                     </div>
 
@@ -265,7 +265,7 @@ function exportCsv() {
                 <div class="bg-white rounded-xl border border-[#E2E8F0] shadow-xs p-5 space-y-4">
                     <div class="border-b border-[#E2E8F0] pb-3">
                         <h2 class="font-section-title text-[#131B2E] flex items-center gap-2">
-                            <Clock class="w-4 h-4 text-[#005C55]" /> Ocupación de Sillones Clínicos
+                            <Clock class="w-4 h-4 text-primary" /> Ocupación de Sillones Clínicos
                         </h2>
                     </div>
 
@@ -276,14 +276,14 @@ function exportCsv() {
                             class="p-3.5 bg-[#F8FAFC] rounded-xl border border-[#E2E8F0] flex items-center justify-between text-xs hover:border-[#BDC9C6] transition"
                         >
                             <div class="flex items-center gap-2.5">
-                                <Armchair class="w-4 h-4 text-[#005C55]" />
+                                <Armchair class="w-4 h-4 text-primary" />
                                 <div>
                                     <strong class="text-[#131B2E] block">{{ chair.name }}</strong>
                                     <span class="text-[10px] text-[#505F76]">Sede: {{ chair.branch_name }}</span>
                                 </div>
                             </div>
                             <div class="text-right font-mono">
-                                <span class="text-[#005C55] font-bold block">{{ chair.total_appointments }} Citas</span>
+                                <span class="text-primary font-bold block">{{ chair.total_appointments }} Citas</span>
                                 <span class="text-[#505F76] text-[10px]">{{ chair.occupied_minutes }} min</span>
                             </div>
                         </div>

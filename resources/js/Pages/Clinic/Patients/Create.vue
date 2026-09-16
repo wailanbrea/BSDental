@@ -213,23 +213,23 @@ function submit() {
         <div class="mx-auto max-w-7xl space-y-5">
             <header class="flex flex-col gap-4 border-b border-[#BDC9C6] pb-5 lg:flex-row lg:items-end lg:justify-between">
                 <div>
-                    <Link :href="returnUrl" class="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[#52615E] hover:text-[#005C55]">
+                    <Link :href="returnUrl" class="mb-3 inline-flex items-center gap-2 text-xs font-semibold text-[#52615E] hover:text-primary">
                         <ArrowLeft class="h-4 w-4" />
                         {{ isEditing ? 'Volver a la Ficha 360' : 'Volver al directorio' }}
                     </Link>
                     <div class="flex items-center gap-3">
-                        <div class="grid h-11 w-11 place-items-center rounded-lg bg-[#D8ECE9] text-[#005C55]">
+                        <div class="grid h-11 w-11 place-items-center rounded-lg bg-primary-selected text-primary">
                             <UserRoundPen class="h-5 w-5" />
                         </div>
                         <div>
-                            <p class="text-xs font-bold uppercase tracking-[0.14em] text-[#007D73]">Admisión clínica</p>
+                            <p class="text-xs font-bold uppercase tracking-[0.14em] text-primary-container">Admisión clínica</p>
                             <h1 class="text-2xl font-semibold tracking-tight text-[#131B2E]">{{ isEditing ? 'Editar paciente' : 'Registrar nuevo paciente' }}</h1>
                         </div>
                     </div>
                 </div>
                 <div class="border border-[#BDC9C6] bg-white px-4 py-3 text-right">
                     <p class="text-[11px] font-bold uppercase tracking-wider text-[#667085]">Historia clínica</p>
-                    <p class="mt-1 font-mono text-base font-bold text-[#005C55]">{{ suggestedRecordNumber }}</p>
+                    <p class="mt-1 font-mono text-base font-bold text-primary">{{ suggestedRecordNumber }}</p>
                 </div>
             </header>
 
@@ -242,7 +242,7 @@ function submit() {
                         <div class="mt-3 grid gap-2 md:grid-cols-2">
                             <Link v-for="candidate in duplicateCandidates" :key="candidate.id" :href="`/patients/${candidate.id}`" target="_blank" class="flex items-center justify-between border border-[#FEC84B] bg-white p-3 text-sm hover:border-[#B54708]">
                                 <span><strong class="block text-[#131B2E]">{{ candidate.full_name }}</strong><span class="font-mono text-xs text-[#667085]">{{ candidate.record_number }} · {{ candidate.identification_number || candidate.phone || 'Sin identificación' }}</span></span>
-                                <span class="font-semibold text-[#006B63]">Ver ficha →</span>
+                                <span class="font-semibold text-primary-container">Ver ficha →</span>
                             </Link>
                         </div>
                     </div>
@@ -252,14 +252,14 @@ function submit() {
             <form class="space-y-5" @submit.prevent="submit">
                 <section class="border border-[#D8E0DE] bg-white">
                     <div class="flex items-center gap-3 border-b border-[#D8E0DE] bg-[#F1F5F9] px-5 py-3">
-                        <FileCheck class="h-5 w-5 text-[#007D73]" />
+                        <FileCheck class="h-5 w-5 text-primary-container" />
                         <div><h2 class="font-semibold text-[#131B2E]">Identificación y contacto</h2><p class="text-xs text-[#667085]">Datos civiles y canales principales del paciente.</p></div>
                     </div>
                     <div class="grid grid-cols-1 gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
                         <label class="field"><span>Nombres *</span><input v-model="form.first_name" required autocomplete="given-name" /><small v-if="form.errors.first_name">{{ form.errors.first_name }}</small></label>
                         <label class="field"><span>Apellidos *</span><input v-model="form.last_name" required autocomplete="family-name" /><small v-if="form.errors.last_name">{{ form.errors.last_name }}</small></label>
                         <label class="field"><span>Tipo de documento</span><select v-model="form.identification_type"><option value="">Sin especificar</option><option value="CEDULA">Cédula</option><option value="DNI">DNI</option><option value="PASSPORT">Pasaporte</option><option value="RUT">RUT</option></select></label>
-                        <label class="field"><span>Número de documento</span><div class="relative"><input v-model="form.identification_number" class="w-full pr-9" autocomplete="off" /><LoaderCircle v-if="checkingDuplicates" class="absolute right-3 top-2.5 h-4 w-4 animate-spin text-[#007D73]" /></div></label>
+                        <label class="field"><span>Número de documento</span><div class="relative"><input v-model="form.identification_number" class="w-full pr-9" autocomplete="off" /><LoaderCircle v-if="checkingDuplicates" class="absolute right-3 top-2.5 h-4 w-4 animate-spin text-primary-container" /></div></label>
                         <label class="field"><span>Fecha de nacimiento</span><input v-model="form.birth_date" type="date" /></label>
                         <label class="field"><span>Género</span><select v-model="form.gender"><option value="">Sin especificar</option><option value="male">Masculino</option><option value="female">Femenino</option><option value="other">Otro</option></select></label>
                         <label class="field"><span>Tipo de paciente</span><select v-model="form.patient_type"><option value="new">Nuevo</option><option value="returning">Recurrente</option><option value="vip">Preferente</option></select></label>
@@ -312,8 +312,8 @@ function submit() {
                 <section class="border border-[#D8E0DE] bg-white">
                     <div class="flex items-center gap-3 border-b border-[#D8E0DE] bg-[#F1F5F9] px-5 py-3"><UsersRound class="h-5 w-5 text-[#455A73]" /><div><h2 class="font-semibold">Responsable y clasificación</h2><p class="text-xs text-[#667085]">Tutor legal, etiquetas operativas y notas internas.</p></div></div>
                     <div class="space-y-5 p-5">
-                        <label class="inline-flex items-center gap-3 text-sm font-semibold text-[#344054]"><input v-model="form.is_minor" type="checkbox" class="h-4 w-4 accent-[#007D73]" /> Paciente menor de edad o bajo representación legal</label>
-                        <div v-if="form.is_minor" class="grid gap-4 border border-[#B7D9D4] bg-[#F1FAF8] p-4 md:grid-cols-3">
+                        <label class="inline-flex items-center gap-3 text-sm font-semibold text-[#344054]"><input v-model="form.is_minor" type="checkbox" class="h-4 w-4 accent-primary-container" /> Paciente menor de edad o bajo representación legal</label>
+                        <div v-if="form.is_minor" class="grid gap-4 border border-primary-border bg-primary-subtle p-4 md:grid-cols-3">
                             <label class="field"><span>Nombre del tutor *</span><input v-model="form.guardian_name" :required="form.is_minor" /></label>
                             <label class="field"><span>Identificación del tutor</span><input v-model="form.guardian_identification" /></label>
                             <label class="field"><span>Teléfono del tutor *</span><input v-model="form.guardian_phone" type="tel" :required="form.is_minor" /></label>
@@ -334,7 +334,7 @@ function submit() {
                     <p class="text-xs text-[#667085]">Los cambios clínicos quedan vinculados a la auditoría del tenant.</p>
                     <div class="flex gap-3">
                         <Link :href="returnUrl" class="inline-flex h-10 items-center justify-center border border-[#9AAEAA] bg-white px-5 text-sm font-semibold text-[#344054] hover:bg-[#F1F5F9]">Cancelar</Link>
-                        <button type="submit" :disabled="form.processing" class="inline-flex h-10 items-center justify-center gap-2 bg-[#005C55] px-5 text-sm font-semibold text-white hover:bg-[#004C47] disabled:cursor-not-allowed disabled:opacity-50">
+                        <button type="submit" :disabled="form.processing" class="inline-flex h-10 items-center justify-center gap-2 bg-primary px-5 text-sm font-semibold text-white hover:bg-[#004C47] disabled:cursor-not-allowed disabled:opacity-50">
                             <LoaderCircle v-if="form.processing" class="h-4 w-4 animate-spin" />
                             <Check v-else class="h-4 w-4" />
                             {{ isEditing ? 'Guardar cambios' : 'Registrar y abrir Ficha 360' }}
@@ -352,10 +352,10 @@ function submit() {
 .field input, .field select, .field textarea, .chip-editor input { width: 100%; border: 1px solid #bdc9c6; border-radius: 0.25rem; background: #fff; color: #131b2e; font-size: 0.875rem; outline: none; transition: border-color 150ms; }
 .field input, .field select, .chip-editor input { height: 2.5rem; padding: 0 0.75rem; }
 .field textarea { padding: 0.625rem 0.75rem; resize: vertical; }
-.field input:focus, .field select:focus, .field textarea:focus, .chip-editor input:focus { border-color: #007d73; box-shadow: inset 0 0 0 1px #007d73; }
+.field input:focus, .field select:focus, .field textarea:focus, .chip-editor input:focus { border-color: var(--color-primary-container); box-shadow: inset 0 0 0 1px var(--color-primary-container); }
 .field small { color: #ba1a1a; font-size: 0.6875rem; }
 .chip-editor { display: flex; flex-direction: column; gap: 0.5rem; }
-.chip-editor > div:first-of-type > button { display: grid; height: 2.5rem; width: 2.5rem; flex: none; place-items: center; border-radius: 0.25rem; background: #005c55; color: #fff; }
+.chip-editor > div:first-of-type > button { display: grid; height: 2.5rem; width: 2.5rem; flex: none; place-items: center; border-radius: 0.25rem; background: var(--color-primary); color: #fff; }
 .chips { display: flex; min-height: 1.75rem; flex-wrap: wrap; gap: 0.375rem; }
 .chips > small { align-self: center; color: #667085; font-size: 0.75rem; }
 .chip { display: inline-flex; align-items: center; gap: 0.25rem; border: 1px solid; padding: 0.25rem 0.5rem; font-size: 0.75rem; font-weight: 600; }
@@ -364,10 +364,10 @@ function submit() {
 .chip-danger { border-color: #f5a3a0; background: #fff1f0; color: #912018; }
 .chip-warning { border-color: #fec84b; background: #fffaeb; color: #93370d; }
 .chip-neutral { border-color: #bdc9c6; background: #f1f5f9; color: #344054; }
-.chip-primary { border-color: #9aaeaa; background: #d8ece9; color: #005c55; }
+.chip-primary { border-color: #9aaeaa; background: var(--color-primary-selected); color: var(--color-primary); }
 .check-card { display: flex; min-height: 4rem; cursor: pointer; align-items: center; gap: 0.75rem; border: 1px solid #bdc9c6; background: #fff; padding: 0.75rem; color: #455653; }
-.check-card:has(input:checked) { border-color: #007d73; background: #f1faf8; color: #005c55; }
-.check-card input { height: 1rem; width: 1rem; accent-color: #007d73; }
+.check-card:has(input:checked) { border-color: var(--color-primary-container); background: var(--color-primary-subtle); color: var(--color-primary); }
+.check-card input { height: 1rem; width: 1rem; accent-color: var(--color-primary-container); }
 .check-card span { display: flex; flex-direction: column; }
 .check-card strong { font-size: 0.8125rem; }
 .check-card small { color: #667085; font-size: 0.6875rem; font-weight: 400; }

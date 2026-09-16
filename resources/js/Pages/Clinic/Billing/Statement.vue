@@ -113,12 +113,12 @@ function triggerPrint() {
                     <Link
                         v-if="canAllocateCredit && props.statement.summary.customer_credit > 0"
                         :href="`/patients/${props.statement.patient.id}/billing`"
-                        class="flex items-center gap-1.5 px-4 py-2 bg-white border border-[#7FB8B1] text-[#005C55] font-semibold text-xs rounded-lg transition hover:bg-[#F1FAF8]"
+                        class="flex items-center gap-1.5 px-4 py-2 bg-white border border-[#7FB8B1] text-primary font-semibold text-xs rounded-lg transition hover:bg-primary-subtle"
                     >
                         <Link2 class="w-4 h-4" /> Aplicar saldo a un cargo
                     </Link>
                     <button
-                        class="flex items-center gap-1.5 px-4 py-2 bg-[#005C55] hover:bg-[#00504A] text-white font-semibold text-xs rounded-lg transition shadow-xs"
+                        class="flex items-center gap-1.5 px-4 py-2 bg-primary hover:bg-primary-hover text-white font-semibold text-xs rounded-lg transition shadow-xs"
                         @click="triggerPrint"
                     >
                         <Printer class="w-4 h-4" /> Imprimir Estado de Cuenta
@@ -131,14 +131,14 @@ function triggerPrint() {
                 <!-- Document Header -->
                 <div class="flex justify-between items-start pb-6 border-b border-[#E2E8F0]">
                     <div>
-                        <div class="w-10 h-10 rounded-xl bg-[#005C55] text-white flex items-center justify-center font-bold mb-2">
+                        <div class="w-10 h-10 rounded-xl bg-primary text-white flex items-center justify-center font-bold mb-2">
                             BS
                         </div>
-                        <h2 class="text-lg font-bold text-[#005C55]">BSDental Clinic Platform</h2>
+                        <h2 class="text-lg font-bold text-primary">BSDental Clinic Platform</h2>
                         <p class="text-xs text-[#505F76]">Servicios Odontológicos Integrales</p>
                     </div>
                     <div class="text-right">
-                        <span class="text-xs font-bold text-[#005C55] uppercase tracking-wider block font-mono">ESTADO DE CUENTA</span>
+                        <span class="text-xs font-bold text-primary uppercase tracking-wider block font-mono">ESTADO DE CUENTA</span>
                         <p class="text-xs text-[#505F76] mt-1">Fecha de emisión: {{ new Date().toLocaleDateString('es-ES') }}</p>
                     </div>
                 </div>
@@ -154,7 +154,7 @@ function triggerPrint() {
                     </div>
                     <div class="flex flex-col justify-between border-t md:border-t-0 md:border-l border-[#E2E8F0] pt-4 md:pt-0 md:pl-6">
                         <span class="font-label-caps text-[#505F76] text-[10px]">CRÉDITO DEL PACIENTE</span>
-                        <span class="mt-1 text-2xl font-bold font-data-tabular text-[#005C55]">{{ formatMoney(statement.summary.customer_credit) }}</span>
+                        <span class="mt-1 text-2xl font-bold font-data-tabular text-primary">{{ formatMoney(statement.summary.customer_credit) }}</span>
                         <p class="mt-2 text-[11px] text-[#505F76]">Saldo a favor disponible solo para aplicación manual.</p>
                     </div>
 
@@ -171,8 +171,8 @@ function triggerPrint() {
                         <div class="flex gap-4 mt-2 text-[11px] font-data-tabular">
                             <span class="text-[#505F76]">Total Cargos: <strong>{{ formatMoney(statement.summary.total_charged) }}</strong></span>
                             <span class="text-emerald-700">Total Pagado: <strong>{{ formatMoney(statement.summary.total_paid) }}</strong></span>
-                            <span v-if="statement.summary.total_adjusted > 0" class="text-[#005C55]">Ajustes: <strong>{{ formatMoney(statement.summary.total_adjusted) }}</strong></span>
-                            <span v-if="statement.summary.saldo_a_favor > 0" class="text-[#005C55]">Saldo a favor neto: <strong>{{ formatMoney(statement.summary.saldo_a_favor) }}</strong></span>
+                            <span v-if="statement.summary.total_adjusted > 0" class="text-primary">Ajustes: <strong>{{ formatMoney(statement.summary.total_adjusted) }}</strong></span>
+                            <span v-if="statement.summary.saldo_a_favor > 0" class="text-primary">Saldo a favor neto: <strong>{{ formatMoney(statement.summary.saldo_a_favor) }}</strong></span>
                         </div>
                     </div>
                 </div>
@@ -199,7 +199,7 @@ function triggerPrint() {
                                 <td class="px-3 py-1.5 text-[#131B2E]">{{ c.concept }}</td>
                                 <td class="px-3 py-1.5 text-right font-data-tabular">{{ formatMoney(c.total_amount) }}</td>
                                 <td class="px-3 py-1.5 text-right font-data-tabular text-emerald-700">{{ formatMoney(c.paid_amount) }}</td>
-                                <td class="px-3 py-1.5 text-right font-data-tabular text-[#005C55]">{{ formatMoney(c.adjusted_amount) }}</td>
+                                <td class="px-3 py-1.5 text-right font-data-tabular text-primary">{{ formatMoney(c.adjusted_amount) }}</td>
                                 <td class="px-3 py-1.5 text-right font-data-tabular font-bold" :class="c.balance_due > 0 ? 'text-[#BA1A1A]' : 'text-emerald-700'">
                                     {{ formatMoney(c.balance_due) }}
                                 </td>
@@ -233,7 +233,7 @@ function triggerPrint() {
                                 </td>
                                 <td class="px-3 py-1.5 text-right font-data-tabular font-bold text-emerald-700">{{ formatMoney(p.total_amount) }}</td>
                                 <td class="px-3 py-1.5 text-right font-data-tabular">{{ formatMoney(p.allocated_amount) }}</td>
-                                <td class="px-3 py-1.5 text-right font-data-tabular text-[#005C55]">{{ formatMoney(p.unallocated_amount) }}</td>
+                                <td class="px-3 py-1.5 text-right font-data-tabular text-primary">{{ formatMoney(p.unallocated_amount) }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -255,10 +255,10 @@ function triggerPrint() {
                         <tbody class="divide-y divide-[#E2E8F0]">
                             <tr v-for="adj in statement.adjustments" :key="adj.id" class="h-9">
                                 <td class="px-3 py-1.5 text-[#505F76] font-data-tabular">{{ adj.adjusted_at?.substring(0, 10) }}</td>
-                                <td class="px-3 py-1.5 font-mono font-bold text-[#005C55]">{{ adj.credit_note_number }}</td>
+                                <td class="px-3 py-1.5 font-mono font-bold text-primary">{{ adj.credit_note_number }}</td>
                                 <td class="px-3 py-1.5 font-mono text-[#131B2E]">{{ adj.charge?.charge_number || 'N/A' }}</td>
                                 <td class="px-3 py-1.5 text-[#505F76]">{{ adj.reason }}</td>
-                                <td class="px-3 py-1.5 text-right font-data-tabular font-bold text-[#005C55]">{{ formatMoney(adj.amount) }}</td>
+                                <td class="px-3 py-1.5 text-right font-data-tabular font-bold text-primary">{{ formatMoney(adj.amount) }}</td>
                             </tr>
                         </tbody>
                     </table>
