@@ -193,6 +193,14 @@ class DatabaseSeeder extends Seeder
             ]);
             $dentistUser->assignRole('GeneralDentist');
 
+            $doctorLisbeth = User::create([
+                'name' => 'Dra. Lisbeth Almánzar',
+                'email' => 'lisbethalmanzar@bsdental.com',
+                'password' => Hash::make('123456'),
+                'status' => 'active',
+            ]);
+            $doctorLisbeth->assignRole('GeneralDentist');
+
             $receptionUser = User::create([
                 'name' => 'Laura Salazar (Recepción)',
                 'email' => 'recepcion@bsdental.com',
@@ -262,6 +270,18 @@ class DatabaseSeeder extends Seeder
                 'is_active' => true,
             ]);
             $prof2->branches()->attach([$branchMain->id]);
+
+            $profLisbeth = Professional::create([
+                'user_id' => $doctorLisbeth->id,
+                'first_name' => 'Lisbeth',
+                'last_name' => 'Almánzar',
+                'license_number' => 'COL-ODON-9540',
+                'color' => '#ec4899',
+                'phone' => '+58 414 777-8899',
+                'email' => 'lisbethalmanzar@bsdental.com',
+                'is_active' => true,
+            ]);
+            $profLisbeth->branches()->attach([$branchMain->id, $branchChacao->id]);
 
             // Appointment Types
             $typeEval = AppointmentType::create(['name' => 'Primera Consulta / Valoración', 'duration_minutes' => 30, 'color' => '#0ea5e9', 'is_active' => true]);

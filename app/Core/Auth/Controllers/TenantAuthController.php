@@ -53,6 +53,13 @@ class TenantAuthController extends Controller
      */
     public function login(Request $request, TenantContext $context): RedirectResponse
     {
+        $rawEmail = trim((string) $request->input('email'));
+        if ($rawEmail !== '' && ! str_contains($rawEmail, '@')) {
+            $rawEmail .= '@bsdental.com';
+        }
+        $normalizedEmail = Str::lower($rawEmail);
+        $request->merge(['email' => $normalizedEmail]);
+
         $request->validate([
             'email' => ['required', 'string', 'email'],
             'password' => ['required', 'string'],
@@ -61,7 +68,7 @@ class TenantAuthController extends Controller
 
         $currentTenant = $context->current();
         $tenantId = $currentTenant !== null ? $currentTenant->id : 'global';
-        $throttleKey = Str::transliterate('tenant:'.$tenantId.'|'.Str::lower($request->input('email')).'|'.$request->ip());
+        $throttleKey = Str::transliterate('tenant:'.$tenantId.'|'.$normalizedEmail.'|'.$request->ip());
 
         if (RateLimiter::tooManyAttempts($throttleKey, 5)) {
             $seconds = RateLimiter::availableIn($throttleKey);
@@ -73,7 +80,10 @@ class TenantAuthController extends Controller
             ]);
         }
 
-        $credentials = $request->only('email', 'password');
+        $credentials = [
+            'email' => $normalizedEmail,
+            'password' => $request->input('password'),
+        ];
         $remember = $request->boolean('remember');
 
         if (! Auth::guard('web')->attempt($credentials, $remember)) {
