@@ -23,6 +23,17 @@ class ResolveTenantFromHost
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // 1. Check for explicit bsdental_tenant cookie
+        $cookieSlug = $request->cookies->get('bsdental_tenant');
+        if (! empty($cookieSlug)) {
+            $tenant = Tenant::query()->where('slug', $cookieSlug)->first();
+            if ($tenant instanceof Tenant && $tenant->isActive()) {
+                $this->tenantContext->makeCurrent($tenant);
+
+                return $next($request);
+            }
+        }
+
         $host = strtolower(trim($request->getHost()));
 
         if (in_array($host, ['localhost', '127.0.0.1'], true)) {

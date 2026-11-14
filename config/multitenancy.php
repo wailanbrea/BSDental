@@ -33,6 +33,7 @@ return [
      */
     'switch_tenant_tasks' => [
         SwitchTenantDatabaseTask::class,
+        \App\Platform\Tenancy\Tasks\SwitchTenantPermissionTask::class,
     ],
 
     /*

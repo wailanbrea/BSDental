@@ -25,6 +25,10 @@ return Application::configure(basePath: dirname(__DIR__))
             headers: Request::HEADER_X_FORWARDED_PROTO,
         );
 
+        $middleware->encryptCookies(except: [
+            'bsdental_tenant',
+        ]);
+
         $middleware->alias([
             'permission' => PermissionMiddleware::class,
             'role' => RoleMiddleware::class,

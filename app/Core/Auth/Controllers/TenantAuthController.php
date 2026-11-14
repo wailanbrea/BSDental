@@ -67,6 +67,31 @@ class TenantAuthController extends Controller
         ]);
 
         $currentTenant = $context->current();
+
+        // If user is not found in the currently resolved tenant, search other active tenants
+        $targetTenant = $currentTenant;
+        if ($currentTenant !== null) {
+            $userExists = $context->execute($currentTenant, fn () => User::where('email', $normalizedEmail)->exists());
+            if (! $userExists) {
+                $targetTenant = null;
+            }
+        }
+
+        if ($targetTenant === null) {
+            $allTenants = \App\Platform\Tenancy\Models\Tenant::where('status', 'active')->get();
+            foreach ($allTenants as $t) {
+                if ($context->execute($t, fn () => User::where('email', $normalizedEmail)->exists())) {
+                    $targetTenant = $t;
+                    break;
+                }
+            }
+        }
+
+        if ($targetTenant !== null && $targetTenant->id !== $currentTenant?->id) {
+            $context->makeCurrent($targetTenant);
+            $currentTenant = $targetTenant;
+        }
+
         $tenantId = $currentTenant !== null ? $currentTenant->id : 'global';
         $throttleKey = Str::transliterate('tenant:'.$tenantId.'|'.$normalizedEmail.'|'.$request->ip());
 
@@ -96,6 +121,10 @@ class TenantAuthController extends Controller
 
         RateLimiter::clear($throttleKey);
         $request->session()->regenerate();
+        if ($currentTenant !== null) {
+            $request->session()->put('active_tenant_id', $currentTenant->id);
+            cookie()->queue('bsdental_tenant', $currentTenant->slug, 60 * 24 * 30);
+        }
 
         /** @var User $user */
         $user = Auth::guard('web')->user();
@@ -171,7 +200,9 @@ class TenantAuthController extends Controller
     {
         Auth::guard('web')->logout();
 
+        cookie()->queue(cookie()->forget('bsdental_tenant'));
         $request->session()->forget('tenant.2fa_verified');
+        $request->session()->forget('active_tenant_id');
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
