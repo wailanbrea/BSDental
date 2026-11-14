@@ -103,6 +103,7 @@ function submit() {
                         <div class="relative">
                             <DollarSign class="w-4 h-4 text-[#505F76] absolute left-3.5 top-3" />
                             <select v-model="form.currency" class="w-full pl-10 pr-4 py-2 bg-[#F8FAFC] border border-[#BDC9C6] rounded-lg text-[#131B2E] text-xs focus:bg-white focus:border-primary">
+                                <option value="DOP">DOP (RD$) - Peso Dominicano</option>
                                 <option value="USD">USD ($) - Dólar Estadounidense</option>
                                 <option value="EUR">EUR (€) - Euro</option>
                                 <option value="VES">VES (Bs.) - Bolívar Digital</option>
