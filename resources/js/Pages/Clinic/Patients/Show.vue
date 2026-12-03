@@ -1,11 +1,45 @@
 <script setup lang="ts">
-import { Head, Link, useForm } from '@inertiajs/vue3'
+import { Head, Link, router, useForm } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
 import { statusLabel } from '@/lib/status'
+import { optimizeImageFile, optimizeImageFiles } from '@/lib/imageOptimizer'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import OdontogramChart from '@/Components/Odontogram/OdontogramChart.vue'
-import { Activity, AlertTriangle, Calendar, Camera, CheckCircle2, ClipboardList, CreditCard, DollarSign, Download, Eye, FileHeart, FileText, FolderOpen, HeartPulse, Mail, Pencil, Phone, Plus, ReceiptText, ShieldAlert, Stethoscope, Upload } from 'lucide-vue-next'
-import { computed, ref } from 'vue'
+import {
+    Activity,
+    AlertTriangle,
+    Calendar,
+    Camera,
+    CheckCircle2,
+    ChevronLeft,
+    ChevronRight,
+    ClipboardList,
+    CreditCard,
+    DollarSign,
+    Download,
+    Eye,
+    FileHeart,
+    FileText,
+    FolderOpen,
+    HeartPulse,
+    Image as ImageIcon,
+    LoaderCircle,
+    Mail,
+    Pencil,
+    Phone,
+    Plus,
+    ReceiptText,
+    RotateCw,
+    ShieldAlert,
+    Stethoscope,
+    Trash2,
+    Upload,
+    User,
+    X,
+    ZoomIn,
+    ZoomOut,
+} from 'lucide-vue-next'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 
 interface Professional { full_name: string }
 interface Appointment { id: string; branch_id: string; start_time: string; end_time: string; status: string; reason: string | null; professional?: Professional; appointment_type?: { name: string } }
@@ -15,28 +49,110 @@ interface TreatmentPlan { id: string; title: string; status: string; total_estim
 interface Quote { id: string; quote_number: string; alternative_name: string; status: string; grand_total: number; expires_at: string | null }
 interface Charge { id: string; charge_number: string; concept: string; total_amount: number; paid_amount: number; balance_due: number; status: string; due_date: string | null }
 interface Payment { id: string; payment_number: string; total_amount: number; status: string; paid_at: string }
-interface PatientFile { id: string; category: string; original_name: string; mime_type: string; size_bytes: number; notes: string | null; tooth_number: number | null; created_at: string }
+interface PatientFile {
+    id: string
+    category: string
+    original_name: string
+    mime_type: string
+    size_bytes: number
+    notes: string | null
+    tooth_number: number | null
+    metadata?: { width?: number; height?: number; original_size_bytes?: number; optimized?: boolean } | null
+    created_at: string
+}
 interface Consent { id: string; title: string; signed_by_name: string; signed_at: string }
 interface OdontogramEntry { id: string; tooth_number: number; surface: string; condition: string; lifecycle_state: string }
 
 interface PatientDetails {
-    id: string; record_number: string; first_name: string; last_name: string; full_name: string; identification_number: string | null
-    age: number | null; gender: string | null; phone: string | null; email: string | null; address: string | null; blood_type: string | null; status: string
-    emergency_contact_name: string | null; emergency_contact_phone: string | null
+    id: string
+    record_number: string
+    first_name: string
+    last_name: string
+    full_name: string
+    identification_type: string | null
+    identification_number: string | null
+    birth_date: string | null
+    birth_place: string | null
+    age: number | null
+    gender: string | null
+    marital_status: string | null
+    nationality: string | null
+    occupation: string | null
+    ethnicity: string | null
+    education_level: string | null
+    phone: string | null
+    secondary_phone: string | null
+    email: string | null
+    address: string | null
+    neighborhood: string | null
+    city: string | null
+    blood_type: string | null
+    status: string
+    chief_complaint: string | null
+    notes: string | null
+    emergency_contact_name: string | null
+    emergency_contact_phone: string | null
+    emergency_contact_relationship: string | null
     medical_history: { allergies: string[] | null; systemic_conditions: string[] | null; current_medications: string[] | null; is_pregnant: boolean; has_pacemaker: boolean; bleeding_disorders: boolean; medical_notes: string | null } | null
-    files: PatientFile[]; profile_photo: PatientFile | null; appointments: Appointment[]; clinical_encounters: Encounter[]; treatment_plans: TreatmentPlan[]; quotes: Quote[]; charges: Charge[]; payments: Payment[]; consents: Consent[]
+    files: PatientFile[]
+    profile_photo: PatientFile | null
+    appointments: Appointment[]
+    clinical_encounters: Encounter[]
+    treatment_plans: TreatmentPlan[]
+    quotes: Quote[]
+    charges: Charge[]
+    payments: Payment[]
+    consents: Consent[]
     odontograms: Array<{ id: string; type: string; entries: OdontogramEntry[] }>
 }
 
-const props = defineProps<{ patient: PatientDetails; summary: { balance_due: number; next_appointment: Appointment | null; active_treatment_plan: TreatmentPlan | null; latest_encounter: Encounter | null } }>()
+const props = defineProps<{
+    patient: PatientDetails
+    summary: { balance_due: number; next_appointment: Appointment | null; active_treatment_plan: TreatmentPlan | null; latest_encounter: Encounter | null }
+}>()
+
 const activeTab = ref<'summary' | 'history' | 'odontogram' | 'appointments' | 'treatments' | 'quotes' | 'payments' | 'files'>('summary')
-const fileForm = useForm({ file: null as File | null, category: 'document', tooth_number: null as number | null, notes: '' })
+const fileFilter = ref<'all' | 'photo' | 'radiography' | 'document'>('all')
+const isDragging = ref(false)
+const optimizingFiles = ref(false)
+const selectedFiles = ref<File[]>([])
+const fileInputRef = ref<HTMLInputElement | null>(null)
+
+const fileForm = useForm({
+    files: [] as File[],
+    category: 'photo',
+    tooth_number: null as number | null,
+    notes: '',
+})
 const profilePhotoForm = useForm({ file: null as File | null, category: 'profile_photo' })
-const tabs = [
-    { id: 'summary', label: 'Resumen', icon: Activity }, { id: 'history', label: 'Historia clínica', icon: FileHeart }, { id: 'odontogram', label: 'Odontograma', icon: Stethoscope },
-    { id: 'appointments', label: 'Citas', icon: Calendar }, { id: 'treatments', label: 'Tratamientos', icon: ClipboardList }, { id: 'quotes', label: 'Presupuestos', icon: ReceiptText },
-    { id: 'payments', label: 'Pagos', icon: CreditCard }, { id: 'files', label: 'Documentos', icon: FolderOpen },
-] as const
+
+const lightboxIndex = ref<number | null>(null)
+const lightboxRotation = ref(0)
+const lightboxZoom = ref(1)
+
+const clinicalFiles = computed(() => props.patient.files.filter((f) => f.category !== 'profile_photo'))
+const imageFiles = computed(() => clinicalFiles.value.filter((f) => f.mime_type.startsWith('image/')))
+const filteredFiles = computed(() => {
+    if (fileFilter.value === 'all') return clinicalFiles.value
+    if (fileFilter.value === 'photo') return clinicalFiles.value.filter((f) => f.category === 'photo')
+    if (fileFilter.value === 'radiography') return clinicalFiles.value.filter((f) => f.category === 'radiography')
+    return clinicalFiles.value.filter((f) => !['photo', 'radiography'].includes(f.category))
+})
+const filteredImageFiles = computed(() => filteredFiles.value.filter((f) => f.mime_type.startsWith('image/')))
+const filteredNonImageFiles = computed(() => filteredFiles.value.filter((f) => !f.mime_type.startsWith('image/')))
+const currentLightboxFile = computed(() => (lightboxIndex.value !== null ? imageFiles.value[lightboxIndex.value] ?? null : null))
+
+const tabs = computed(() => [
+    { id: 'summary', label: 'Resumen', icon: Activity },
+    { id: 'history', label: 'Historia clínica', icon: FileHeart },
+    { id: 'odontogram', label: 'Odontograma', icon: Stethoscope },
+    { id: 'appointments', label: 'Citas', icon: Calendar },
+    { id: 'treatments', label: 'Tratamientos', icon: ClipboardList },
+    { id: 'quotes', label: 'Presupuestos', icon: ReceiptText },
+    { id: 'payments', label: 'Pagos', icon: CreditCard },
+    { id: 'files', label: `Fotos y documentos (${clinicalFiles.value.length})`, icon: FolderOpen },
+] as const)
+
 const teeth = [18,17,16,15,14,13,12,11,21,22,23,24,25,26,27,28,48,47,46,45,44,43,42,41,31,32,33,34,35,36,37,38,55,54,53,52,51,61,62,63,64,65,85,84,83,82,81,71,72,73,74,75]
 const latestOdontogram = computed(() => props.patient.odontograms[0] || null)
 const odontogramMatrix = computed(() => {
@@ -45,10 +161,16 @@ const odontogramMatrix = computed(() => {
     for (const tooth of teeth) {
         const entries = latestOdontogram.value.entries.filter((e) => e.tooth_number === tooth)
         if (!entries.length) continue
-        m[tooth] = { tooth_number: tooth, conditions: entries.map((e) => ({ id: e.id, condition: e.condition, surface: e.surface, lifecycle_state: e.lifecycle_state, recorded_at: '', notes: null })), surfaces: {}, latest_state: entries[entries.length - 1].lifecycle_state }
+        m[tooth] = {
+            tooth_number: tooth,
+            conditions: entries.map((e) => ({ id: e.id, condition: e.condition, surface: e.surface, lifecycle_state: e.lifecycle_state, recorded_at: '', notes: null })),
+            surfaces: {},
+            latest_state: entries[entries.length - 1].lifecycle_state,
+        }
     }
     return m
 })
+
 const medicalAlerts = computed(() => [
     ...(props.patient.medical_history?.allergies || []).map((value) => ({ title: `Alergia a ${value}`, detail: 'Precaución farmacológica registrada', critical: true })),
     ...(props.patient.medical_history?.systemic_conditions || []).map((value) => ({ title: value, detail: 'Condición sistémica activa', critical: false })),
@@ -59,18 +181,74 @@ const medicalAlerts = computed(() => [
 ])
 const latestVitals = computed(() => props.summary.latest_encounter?.vital_signs || null)
 
-function formatMoney(value: number | string | null) { return new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(Number(value || 0)) }
-function formatDate(value: string | null, includeTime = false) { if (!value) return '—'; return new Intl.DateTimeFormat('es-DO', includeTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(new Date(value)) }
-function toothEntry(tooth: number) { return latestOdontogram.value?.entries.find((entry) => entry.tooth_number === tooth && entry.lifecycle_state === 'active') }
-function toothClass(tooth: number) { const condition = toothEntry(tooth)?.condition; if (condition === 'caries') return 'border-[#D92D20] bg-[#FEE4E2] text-[#912018]'; if (condition === 'restoration' || condition === 'resin') return 'border-[#2458C6] bg-[#DDE7FF] text-[#163F91]'; if (condition === 'crown') return 'border-[#7A5AF8] bg-[#EEEAFF] text-[#5925DC]'; if (condition === 'implant') return 'border-primary-container bg-primary-selected text-primary'; if (condition === 'missing') return 'border-[#98A2B3] bg-[#EAECF0] text-[#667085] line-through'; return 'border-[#BDC9C6] bg-white text-[#455653]' }
-function handleFile(event: Event) { const input = event.target as HTMLInputElement; fileForm.file = input.files?.[0] || null }
-function uploadFile() { if (!fileForm.file) return; fileForm.post(appUrl(`/patients/${props.patient.id}/files`), { forceFormData: true, onSuccess: () => fileForm.reset() }) }
-function uploadProfilePhoto(event: Event) {
+function formatMoney(value: number | string | null) {
+    return new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(Number(value || 0))
+}
+function formatDate(value: string | null, includeTime = false) {
+    if (!value) return '—'
+    return new Intl.DateTimeFormat('es-DO', includeTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(new Date(value))
+}
+function formatBytes(bytes: number) {
+    if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`
+    return `${(bytes / 1024).toFixed(1)} KB`
+}
+function genderLabel(gender: string | null) {
+    if (gender === 'male') return 'Masculino'
+    if (gender === 'female') return 'Femenino'
+    if (gender === 'other') return 'Otro'
+    return '—'
+}
+function categoryLabel(category: string) {
+    const map: Record<string, string> = {
+        photo: 'Fotografía clínica',
+        radiography: 'Radiografía',
+        document: 'Documento',
+        lab_result: 'Laboratorio',
+        consent: 'Consentimiento',
+    }
+    return map[category] ?? category
+}
+
+function handleFilesSelected(fileList: FileList | null) {
+    if (!fileList || !fileList.length) return
+    selectedFiles.value = Array.from(fileList).slice(0, 20)
+}
+
+function onDropFiles(event: DragEvent) {
+    isDragging.value = false
+    handleFilesSelected(event.dataTransfer?.files ?? null)
+}
+
+async function uploadFiles() {
+    if (!selectedFiles.value.length || fileForm.processing || optimizingFiles.value) return
+    optimizingFiles.value = true
+    try {
+        const optimized = await optimizeImageFiles(selectedFiles.value, {
+            maxDimension: 1920,
+            quality: 0.82,
+        })
+        fileForm.files = optimized
+        fileForm.post(appUrl(`/patients/${props.patient.id}/files`), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => {
+                selectedFiles.value = []
+                fileForm.reset('files', 'notes', 'tooth_number')
+                if (fileInputRef.value) fileInputRef.value.value = ''
+            },
+        })
+    } finally {
+        optimizingFiles.value = false
+    }
+}
+
+async function uploadProfilePhoto(event: Event) {
     const input = event.target as HTMLInputElement
     const file = input.files?.[0]
     if (!file) return
 
-    profilePhotoForm.file = file
+    const optimized = await optimizeImageFile(file, { maxDimension: 640, quality: 0.8 })
+    profilePhotoForm.file = optimized
     profilePhotoForm.post(appUrl(`/patients/${props.patient.id}/files`), {
         forceFormData: true,
         preserveScroll: true,
@@ -78,6 +256,47 @@ function uploadProfilePhoto(event: Event) {
     })
     input.value = ''
 }
+
+function openLightboxById(fileId: string) {
+    const idx = imageFiles.value.findIndex((f) => f.id === fileId)
+    if (idx === -1) return
+    lightboxIndex.value = idx
+    lightboxRotation.value = 0
+    lightboxZoom.value = 1
+}
+
+function closeLightbox() {
+    lightboxIndex.value = null
+    lightboxRotation.value = 0
+    lightboxZoom.value = 1
+}
+
+function stepLightbox(delta: number) {
+    if (lightboxIndex.value === null || !imageFiles.value.length) return
+    lightboxIndex.value = (lightboxIndex.value + delta + imageFiles.value.length) % imageFiles.value.length
+    lightboxRotation.value = 0
+    lightboxZoom.value = 1
+}
+
+function deleteFile(file: PatientFile) {
+    if (!window.confirm(`¿Eliminar "${file.original_name}" de la ficha del paciente?`)) return
+    router.delete(appUrl(`/patient-files/${file.id}`), {
+        preserveScroll: true,
+        onSuccess: () => {
+            if (currentLightboxFile.value?.id === file.id) closeLightbox()
+        },
+    })
+}
+
+function onKeydown(event: KeyboardEvent) {
+    if (lightboxIndex.value === null) return
+    if (event.key === 'Escape') closeLightbox()
+    else if (event.key === 'ArrowRight') stepLightbox(1)
+    else if (event.key === 'ArrowLeft') stepLightbox(-1)
+}
+
+onMounted(() => window.addEventListener('keydown', onKeydown))
+onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 </script>
 
 <template>
@@ -98,9 +317,27 @@ function uploadProfilePhoto(event: Event) {
                             </label>
                             <p v-if="profilePhotoForm.errors.file" class="mt-1 text-center text-[10px] leading-3 text-[#B42318]">{{ profilePhotoForm.errors.file }}</p>
                         </div>
-                        <div><div class="flex flex-wrap items-center gap-2"><h1 class="text-2xl font-bold text-[#131B2E]">{{ patient.full_name }}</h1><span class="bg-primary-selected px-2 py-1 text-xs font-bold text-primary-container">● Activo</span></div><div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#52615E]"><span class="font-mono"># {{ patient.record_number }}</span><span>• {{ patient.age ? `${patient.age} años` : 'Edad no registrada' }}</span><span v-if="patient.phone" class="inline-flex items-center gap-1"><Phone class="h-3.5 w-3.5" /> {{ patient.phone }}</span><span v-if="patient.email" class="inline-flex items-center gap-1"><Mail class="h-3.5 w-3.5" /> {{ patient.email }}</span></div></div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h1 class="text-2xl font-bold text-[#131B2E]">{{ patient.full_name }}</h1>
+                                <span class="bg-primary-selected px-2 py-1 text-xs font-bold text-primary-container">● Activo</span>
+                            </div>
+                            <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[#52615E]">
+                                <span class="font-mono"># {{ patient.record_number }}</span>
+                                <span v-if="patient.identification_number">• {{ patient.identification_type || 'ID' }}: {{ patient.identification_number }}</span>
+                                <span>• {{ patient.age ? `${patient.age} años` : 'Edad no registrada' }}</span>
+                                <span v-if="patient.phone" class="inline-flex items-center gap-1"><Phone class="h-3.5 w-3.5" /> {{ patient.phone }}</span>
+                                <span v-if="patient.email" class="inline-flex items-center gap-1"><Mail class="h-3.5 w-3.5" /> {{ patient.email }}</span>
+                            </div>
+                        </div>
                     </div>
-                    <div class="flex flex-wrap gap-2"><Link :href="`/appointments?create=1&patient_id=${patient.id}`" class="inline-flex h-10 items-center gap-2 bg-primary px-4 text-sm font-semibold text-white"><Calendar class="h-4 w-4" /> Agendar cita</Link><Link :href="`/patients/${patient.id}/encounters/create`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary"><FileHeart class="h-4 w-4" /> Nueva evolución</Link><Link :href="`/patients/${patient.id}/quotes/create`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary"><FileText class="h-4 w-4" /> Presupuesto</Link><Link :href="`/patients/${patient.id}/billing`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary"><DollarSign class="h-4 w-4" /> Cobro</Link><Link :href="`/patients/${patient.id}/edit`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-3 text-sm font-semibold text-[#344054]" aria-label="Editar paciente"><Pencil class="h-4 w-4" /> Editar</Link></div>
+                    <div class="flex flex-wrap gap-2">
+                        <Link :href="`/appointments?create=1&patient_id=${patient.id}`" class="inline-flex h-10 items-center gap-2 bg-primary px-4 text-sm font-semibold text-white"><Calendar class="h-4 w-4" /> Agendar cita</Link>
+                        <Link :href="`/patients/${patient.id}/encounters/create`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary"><FileHeart class="h-4 w-4" /> Nueva evolución</Link>
+                        <Link :href="`/patients/${patient.id}/quotes/create`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary"><FileText class="h-4 w-4" /> Presupuesto</Link>
+                        <Link :href="`/patients/${patient.id}/billing`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary"><DollarSign class="h-4 w-4" /> Cobro</Link>
+                        <Link :href="`/patients/${patient.id}/edit`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-3 text-sm font-semibold text-[#344054]" aria-label="Editar paciente"><Pencil class="h-4 w-4" /> Editar</Link>
+                    </div>
                 </div>
             </section>
 
@@ -116,6 +353,47 @@ function uploadProfilePhoto(event: Event) {
                         <article class="border border-[#BDC9C6] bg-[#FAF8FF] p-4"><h2 class="flex items-center gap-2 text-lg font-semibold text-[#131B2E]"><HeartPulse class="h-5 w-5 text-[#B42318]" /> Últimos signos vitales</h2><dl v-if="latestVitals" class="mt-4 grid grid-cols-2 gap-2"><div v-for="vital in [{ label: 'Presión', value: latestVitals.blood_pressure, unit: 'mmHg' }, { label: 'Pulso', value: latestVitals.heart_rate, unit: 'lpm' }, { label: 'Temp.', value: latestVitals.temperature, unit: '°C' }, { label: 'SpO₂', value: latestVitals.oxygen_saturation, unit: '%' }]" :key="vital.label" class="border border-[#D8E0DE] bg-white p-2"><dt class="text-[10px] font-bold uppercase text-[#667085]">{{ vital.label }}</dt><dd class="mt-1 font-mono font-bold text-[#131B2E]">{{ vital.value || '—' }} <small v-if="vital.value" class="text-[9px] font-normal">{{ vital.unit }}</small></dd></div></dl><p v-else class="mt-4 text-sm text-[#667085]">Se registrarán en la próxima evolución clínica.</p><Link v-if="summary.latest_encounter" :href="`/encounters/${summary.latest_encounter.id}`" class="mt-3 block text-right text-xs font-bold text-primary-container">Ver evolución →</Link></article>
                         <article class="border border-[#BDC9C6] bg-[#FAF8FF] p-4"><h2 class="flex items-center gap-2 text-lg font-semibold text-[#131B2E]"><CreditCard class="h-5 w-5 text-[#455A73]" /> Saldo pendiente</h2><div class="py-6 text-center"><p class="text-xs font-semibold text-[#667085]">Total a pagar</p><p class="mt-2 font-mono text-3xl font-bold text-[#131B2E]">{{ formatMoney(summary.balance_due) }}</p></div><Link :href="`/patients/${patient.id}/billing`" class="flex h-10 items-center justify-center gap-2 border border-primary-container text-sm font-semibold text-primary-container"><DollarSign class="h-4 w-4" /> Registrar pago</Link></article>
                     </div>
+
+                    <div class="grid gap-4 xl:grid-cols-[2fr_1fr]">
+                        <article class="border border-[#BDC9C6] bg-white p-5">
+                            <div class="flex items-center justify-between border-b border-[#E4E7EC] pb-3">
+                                <h2 class="flex items-center gap-2 text-lg font-semibold text-[#131B2E]"><User class="h-5 w-5 text-primary-container" /> Datos generales y admisión</h2>
+                                <Link :href="`/patients/${patient.id}/edit`" class="text-xs font-bold text-primary-container hover:underline">Editar datos →</Link>
+                            </div>
+                            <dl class="mt-4 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Documento</dt><dd class="mt-0.5 text-[#131B2E]">{{ patient.identification_number ? `${patient.identification_type || 'ID'} ${patient.identification_number}` : '—' }}</dd></div>
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Sexo / Estado civil</dt><dd class="mt-0.5 text-[#131B2E]">{{ genderLabel(patient.gender) }}<span v-if="patient.marital_status"> · {{ patient.marital_status }}</span></dd></div>
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Fecha de nacimiento</dt><dd class="mt-0.5 text-[#131B2E]">{{ formatDate(patient.birth_date) }}<span v-if="patient.age"> ({{ patient.age }} años)</span></dd></div>
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Lugar de nacimiento</dt><dd class="mt-0.5 text-[#131B2E]">{{ patient.birth_place || '—' }}</dd></div>
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Nacionalidad</dt><dd class="mt-0.5 text-[#131B2E]">{{ patient.nationality || '—' }}</dd></div>
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Ocupación</dt><dd class="mt-0.5 text-[#131B2E]">{{ patient.occupation || '—' }}</dd></div>
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Nivel educacional</dt><dd class="mt-0.5 text-[#131B2E]">{{ patient.education_level || '—' }}</dd></div>
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Etnia</dt><dd class="mt-0.5 text-[#131B2E]">{{ patient.ethnicity || '—' }}</dd></div>
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Celular / Teléfono</dt><dd class="mt-0.5 text-[#131B2E]">{{ patient.phone || '—' }}<span v-if="patient.secondary_phone"> · {{ patient.secondary_phone }}</span></dd></div>
+                                <div class="sm:col-span-2"><dt class="text-[11px] font-bold uppercase text-[#667085]">Dirección / Barrio / Ciudad</dt><dd class="mt-0.5 text-[#131B2E]">{{ [patient.address, patient.neighborhood, patient.city].filter(Boolean).join(', ') || '—' }}</dd></div>
+                                <div><dt class="text-[11px] font-bold uppercase text-[#667085]">Contacto de emergencia</dt><dd class="mt-0.5 text-[#131B2E]">{{ [patient.emergency_contact_name, patient.emergency_contact_phone, patient.emergency_contact_relationship ? `(${patient.emergency_contact_relationship})` : null].filter(Boolean).join(' · ') || '—' }}</dd></div>
+                                <div v-if="patient.chief_complaint" class="sm:col-span-2 lg:col-span-3 border-t border-[#E4E7EC] pt-3"><dt class="text-[11px] font-bold uppercase text-primary-container">Motivo de consulta inicial</dt><dd class="mt-1 text-sm font-medium text-[#131B2E]">{{ patient.chief_complaint }}</dd></div>
+                            </dl>
+                        </article>
+
+                        <article class="border border-[#BDC9C6] bg-white p-5">
+                            <div class="flex items-center justify-between border-b border-[#E4E7EC] pb-3">
+                                <h2 class="flex items-center gap-2 text-lg font-semibold text-[#131B2E]"><ImageIcon class="h-5 w-5 text-primary-container" /> Galería clínica</h2>
+                                <button type="button" class="text-xs font-bold text-primary-container hover:underline" @click="activeTab = 'files'">Ver todo ({{ imageFiles.length }}) →</button>
+                            </div>
+                            <div v-if="imageFiles.length" class="mt-4 grid grid-cols-2 gap-2">
+                                <button v-for="img in imageFiles.slice(0, 4)" :key="img.id" type="button" class="group relative aspect-square overflow-hidden border border-[#D8E0DE] bg-[#F1F5F9]" @click="openLightboxById(img.id)">
+                                    <img :src="appUrl(`/patient-files/${img.id}/thumbnail`)" :alt="img.original_name" loading="lazy" class="h-full w-full object-cover transition group-hover:scale-105" />
+                                    <span class="absolute inset-x-0 bottom-0 truncate bg-black/55 px-2 py-1 text-[10px] font-medium text-white">{{ img.notes || categoryLabel(img.category) }}</span>
+                                </button>
+                            </div>
+                            <div v-else class="mt-4 text-center py-6">
+                                <p class="text-sm text-[#667085]">Sin fotografías clínicas cargadas.</p>
+                                <button type="button" class="mt-3 inline-flex h-9 items-center gap-2 border border-primary-container px-3 text-xs font-semibold text-primary-container" @click="activeTab = 'files'"><Upload class="h-3.5 w-3.5" /> Subir fotos</button>
+                            </div>
+                        </article>
+                    </div>
+
                     <div class="grid gap-4 xl:grid-cols-[2fr_1fr]">
                         <article class="border border-[#BDC9C6] bg-[#FAF8FF] p-4"><div class="flex items-center justify-between"><h2 class="flex items-center gap-2 text-lg font-semibold text-[#131B2E]"><CheckCircle2 class="h-5 w-5 text-primary-container" /> Plan de tratamiento activo</h2><span v-if="summary.active_treatment_plan" class="bg-[#E5E9FF] px-2 py-1 text-xs font-semibold">{{ Math.round(summary.active_treatment_plan.progress_percentage) }}%</span></div><template v-if="summary.active_treatment_plan"><div class="mt-4 flex items-center justify-between gap-3"><p class="text-sm text-[#52615E]">{{ summary.active_treatment_plan.title }}</p><Link :href="`/treatment-plans/${summary.active_treatment_plan.id}`" class="shrink-0 text-xs font-bold text-primary-container">Abrir plan →</Link></div><div class="mt-2 h-2 overflow-hidden rounded-full bg-[#E5E9FF]"><div class="h-full bg-primary-container" :style="{ width: `${summary.active_treatment_plan.progress_percentage}%` }"></div></div><div class="mt-4 overflow-hidden border border-[#BDC9C6]"><div v-for="item in summary.active_treatment_plan.items.slice(0, 4)" :key="item.id" class="grid grid-cols-[1fr_100px_110px] border-b border-[#D8E0DE] px-3 py-2 text-sm last:border-0"><span>{{ item.procedure?.name || 'Procedimiento clínico' }}</span><span class="text-center font-mono">{{ item.tooth_number || '—' }}</span><span class="text-right font-semibold text-primary-container">{{ statusLabel(item.status) }}</span></div></div></template><p v-else class="mt-4 text-sm text-[#667085]">Sin plan activo. Crea un presupuesto para iniciar el tratamiento.</p></article>
                         <article class="border border-[#BDC9C6] bg-[#FAF8FF] p-4"><h2 class="flex items-center gap-2 text-lg font-semibold text-[#131B2E]"><FileHeart class="h-5 w-5 text-[#455A73]" /> Última evolución</h2><div v-if="summary.latest_encounter" class="mt-4 border-l-4 border-[#A7B6C8] bg-white p-3"><p class="text-xs font-bold text-[#52615E]">{{ formatDate(summary.latest_encounter.encounter_date) }}</p><p class="mt-2 line-clamp-5 text-sm leading-5 text-[#263633]">{{ summary.latest_encounter.evolution?.treatment_performed || summary.latest_encounter.evolution?.assessment || summary.latest_encounter.chief_complaint || 'Evolución clínica registrada.' }}</p><p class="mt-3 text-xs font-semibold text-[#52615E]">{{ summary.latest_encounter.professional?.full_name }}</p></div><p v-else class="mt-4 text-sm text-[#667085]">Aún no hay evoluciones clínicas.</p><Link v-if="summary.latest_encounter" :href="`/encounters/${summary.latest_encounter.id}`" class="mt-3 block text-right text-xs font-bold text-primary-container">Abrir evolución completa →</Link></article>
@@ -134,7 +412,164 @@ function uploadProfilePhoto(event: Event) {
 
                 <section v-else-if="activeTab === 'payments'" class="grid gap-5 xl:grid-cols-2"><div><div class="mb-3 flex items-center justify-between"><h2 class="text-xl font-bold text-[#131B2E]">Cargos</h2><Link :href="`/patients/${patient.id}/billing`" class="text-sm font-bold text-primary-container">Abrir facturación →</Link></div><div class="border border-[#BDC9C6] bg-white"><Link v-for="charge in patient.charges" :key="charge.id" :href="`/charges/${charge.id}`" class="block border-b border-[#D8E0DE] p-4 transition hover:bg-primary-subtle"><div class="flex justify-between"><p class="font-semibold">{{ charge.concept }}</p><p class="font-mono font-bold text-[#B42318]">{{ formatMoney(charge.balance_due) }}</p></div><p class="mt-1 text-xs text-[#667085]">{{ charge.charge_number }} · {{ statusLabel(charge.status) }}</p><p class="mt-1 text-xs font-bold text-primary-container">Ver detalle →</p></Link></div></div><div><h2 class="mb-3 text-xl font-bold text-[#131B2E]">Pagos recibidos</h2><div class="border border-[#BDC9C6] bg-white"><Link v-for="payment in patient.payments" :key="payment.id" :href="`/payments/${payment.id}`" class="flex justify-between border-b border-[#D8E0DE] p-4 transition hover:bg-primary-subtle"><div><p class="font-mono font-semibold text-primary-container">{{ payment.payment_number }}</p><p class="text-xs text-[#667085]">{{ formatDate(payment.paid_at, true) }}</p><p class="mt-1 text-xs font-bold text-primary-container">Ver recibo →</p></div><p class="font-mono font-bold">{{ formatMoney(payment.total_amount) }}</p></Link></div></div></section>
 
-                <section v-else-if="activeTab === 'files'" class="space-y-5"><div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-xl font-bold text-[#131B2E]">Documentos y consentimientos</h2><p class="text-sm text-[#667085]">Adjuntos clínicos privados y documentos firmados.</p></div><Link :href="`/patients/${patient.id}/consents`" class="inline-flex h-10 items-center gap-2 border border-primary-container px-4 text-sm font-semibold text-primary-container"><ShieldAlert class="h-4 w-4" /> Gestionar consentimientos</Link></div><form class="grid gap-3 border border-[#BDC9C6] bg-white p-4 md:grid-cols-[170px_150px_1fr_auto]" @submit.prevent="uploadFile"><select v-model="fileForm.category" class="h-10 border border-[#BDC9C6] px-3 text-sm"><option value="document">Documento</option><option value="radiography">Radiografía</option><option value="photo">Fotografía</option><option value="lab_result">Laboratorio</option><option value="consent">Consentimiento</option></select><select v-model="fileForm.tooth_number" class="h-10 border border-[#BDC9C6] px-3 text-sm"><option :value="null">Sin pieza</option><option v-for="tooth in teeth" :key="tooth" :value="tooth">Pieza {{ tooth }}</option></select><input type="file" required class="h-10 border border-[#BDC9C6] px-3 py-2 text-sm" @change="handleFile" /><button :disabled="fileForm.processing" class="inline-flex h-10 items-center gap-2 bg-primary px-4 text-sm font-semibold text-white"><Upload class="h-4 w-4" /> Adjuntar</button></form><div class="grid gap-3 md:grid-cols-2"><article v-for="file in patient.files" :key="file.id" class="flex items-center gap-3 border border-[#BDC9C6] bg-white p-4"><FileText class="h-7 w-7 shrink-0 text-primary-container" /><div class="min-w-0 flex-1"><p class="truncate font-semibold text-[#131B2E]">{{ file.original_name }}</p><p class="text-xs text-[#667085]">{{ file.category }} · {{ (file.size_bytes / 1024).toFixed(1) }} KB<span v-if="file.tooth_number"> · Pieza {{ file.tooth_number }}</span></p><p v-if="file.notes" class="mt-1 line-clamp-2 text-xs text-[#52615E]">{{ file.notes }}</p></div><div class="flex shrink-0 gap-1"><a v-if="file.mime_type === 'application/pdf' || file.mime_type.startsWith('image/')" :href="`/patient-files/${file.id}/view`" target="_blank" rel="noopener" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container" aria-label="Ver archivo"><Eye class="h-4 w-4" /></a><a :href="`/patient-files/${file.id}/download`" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container" aria-label="Descargar archivo"><Download class="h-4 w-4" /></a></div></article><Link v-for="consent in patient.consents" :key="consent.id" :href="`/patients/${patient.id}/consents?consent_id=${consent.id}`" class="flex items-center gap-3 border border-primary-border bg-primary-subtle p-4 transition hover:border-primary-container"><ShieldAlert class="h-7 w-7 shrink-0 text-primary-container" /><div><p class="font-semibold">{{ consent.title }}</p><p class="text-xs text-[#52615E]">Firmado por {{ consent.signed_by_name }} · {{ formatDate(consent.signed_at) }}</p><p class="mt-1 text-xs font-bold text-primary-container">Abrir documento sellado →</p></div></Link></div></section>
+                <section v-else-if="activeTab === 'files'" class="space-y-5">
+                    <div class="flex flex-wrap items-end justify-between gap-3">
+                        <div>
+                            <h2 class="text-xl font-bold text-[#131B2E]">Fotos clínicas, radiografías y documentos</h2>
+                            <p class="text-sm text-[#667085]">Subida múltiple con compresión automática a WebP, miniaturas rápidas y almacenamiento privado aislado.</p>
+                        </div>
+                        <Link :href="`/patients/${patient.id}/consents`" class="inline-flex h-10 items-center gap-2 border border-primary-container px-4 text-sm font-semibold text-primary-container"><ShieldAlert class="h-4 w-4" /> Gestionar consentimientos</Link>
+                    </div>
+
+                    <form class="space-y-3 border border-[#BDC9C6] bg-white p-4" @submit.prevent="uploadFiles">
+                        <div class="grid gap-3 md:grid-cols-3">
+                            <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653]">
+                                Categoría
+                                <select v-model="fileForm.category" class="h-10 border border-[#BDC9C6] px-3 text-sm font-normal text-[#131B2E]">
+                                    <option value="photo">Fotografía clínica</option>
+                                    <option value="radiography">Radiografía</option>
+                                    <option value="document">Documento</option>
+                                    <option value="lab_result">Laboratorio</option>
+                                    <option value="consent">Consentimiento</option>
+                                </select>
+                            </label>
+                            <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653]">
+                                Pieza dental (opcional)
+                                <select v-model="fileForm.tooth_number" class="h-10 border border-[#BDC9C6] px-3 text-sm font-normal text-[#131B2E]">
+                                    <option :value="null">Sin pieza específica</option>
+                                    <option v-for="tooth in teeth" :key="tooth" :value="tooth">Pieza {{ tooth }}</option>
+                                </select>
+                            </label>
+                            <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653]">
+                                Nota / descripción (opcional)
+                                <input v-model="fileForm.notes" type="text" placeholder="Ej. Foto intraoral frontal, ficha física..." class="h-10 border border-[#BDC9C6] px-3 text-sm font-normal text-[#131B2E]" />
+                            </label>
+                        </div>
+
+                        <div
+                            class="flex flex-col items-center justify-center gap-2 border-2 border-dashed p-5 text-center transition"
+                            :class="isDragging ? 'border-primary-container bg-primary-subtle' : 'border-[#BDC9C6] bg-[#F8FAFC]'"
+                            @dragover.prevent="isDragging = true"
+                            @dragleave.prevent="isDragging = false"
+                            @drop.prevent="onDropFiles"
+                        >
+                            <Upload class="h-6 w-6 text-primary-container" />
+                            <p class="text-sm font-semibold text-[#131B2E]">Arrastra hasta 20 fotos o documentos aquí, o selecciónalos</p>
+                            <p class="text-xs text-[#667085]">Las imágenes JPG/PNG se optimizan automáticamente a WebP (máx. 1920px) antes de subir.</p>
+                            <input
+                                ref="fileInputRef"
+                                type="file"
+                                multiple
+                                accept="image/jpeg,image/png,image/webp,application/pdf,.dcm"
+                                class="mt-1 text-xs text-[#344054] file:mr-3 file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white"
+                                @change="handleFilesSelected(($event.target as HTMLInputElement).files)"
+                            />
+                        </div>
+
+                        <div v-if="selectedFiles.length" class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E7EC] pt-3">
+                            <div class="flex flex-wrap gap-1.5">
+                                <span v-for="f in selectedFiles" :key="f.name + f.size" class="inline-flex items-center gap-1 border border-[#D8E0DE] bg-[#F8FAFC] px-2 py-1 text-xs text-[#344054]">
+                                    {{ f.name }} <span class="text-[#667085]">({{ formatBytes(f.size) }})</span>
+                                </span>
+                            </div>
+                            <button type="submit" :disabled="fileForm.processing || optimizingFiles" class="inline-flex h-10 shrink-0 items-center gap-2 bg-primary px-5 text-sm font-semibold text-white disabled:opacity-50">
+                                <LoaderCircle v-if="fileForm.processing || optimizingFiles" class="h-4 w-4 animate-spin" />
+                                <Upload v-else class="h-4 w-4" />
+                                {{ optimizingFiles ? 'Optimizando WebP…' : fileForm.processing ? 'Subiendo…' : `Subir ${selectedFiles.length} archivo${selectedFiles.length > 1 ? 's' : ''}` }}
+                            </button>
+                        </div>
+                        <p v-if="fileForm.errors.files || fileForm.errors.file" class="text-xs font-semibold text-[#B42318]">{{ fileForm.errors.files || fileForm.errors.file }}</p>
+                    </form>
+
+                    <div class="flex flex-wrap gap-2">
+                        <button v-for="filter in [{ id: 'all', label: `Todos (${clinicalFiles.length})` }, { id: 'photo', label: `Fotografías (${clinicalFiles.filter((f) => f.category === 'photo').length})` }, { id: 'radiography', label: `Radiografías (${clinicalFiles.filter((f) => f.category === 'radiography').length})` }, { id: 'document', label: `Documentos (${clinicalFiles.filter((f) => !['photo', 'radiography'].includes(f.category)).length})` }]" :key="filter.id" type="button" class="border px-3 py-1.5 text-xs font-semibold transition" :class="fileFilter === filter.id ? 'border-primary-container bg-primary-selected text-primary-container' : 'border-[#BDC9C6] bg-white text-[#52615E] hover:border-primary-container'" @click="fileFilter = filter.id as any">
+                            {{ filter.label }}
+                        </button>
+                    </div>
+
+                    <div v-if="filteredImageFiles.length" class="space-y-2">
+                        <h3 class="text-sm font-bold uppercase tracking-wide text-[#52615E]">Galería de imágenes ({{ filteredImageFiles.length }})</h3>
+                        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            <article v-for="file in filteredImageFiles" :key="file.id" class="group overflow-hidden border border-[#BDC9C6] bg-white">
+                                <button type="button" class="relative block aspect-[4/3] w-full overflow-hidden bg-[#0F172A]" @click="openLightboxById(file.id)">
+                                    <img :src="appUrl(`/patient-files/${file.id}/thumbnail`)" :alt="file.original_name" loading="lazy" class="h-full w-full object-cover transition duration-200 group-hover:scale-105" />
+                                    <span class="absolute left-2 top-2 bg-black/65 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{{ categoryLabel(file.category) }}</span>
+                                    <span v-if="file.tooth_number" class="absolute right-2 top-2 bg-primary px-2 py-0.5 font-mono text-[10px] font-bold text-white">P{{ file.tooth_number }}</span>
+                                </button>
+                                <div class="p-3">
+                                    <p class="truncate text-xs font-semibold text-[#131B2E]" :title="file.original_name">{{ file.notes || file.original_name }}</p>
+                                    <p class="mt-0.5 text-[11px] text-[#667085]">
+                                        {{ formatBytes(file.size_bytes) }}
+                                        <span v-if="file.metadata?.width && file.metadata?.height"> · {{ file.metadata.width }}×{{ file.metadata.height }}</span>
+                                        <span v-if="file.metadata?.optimized" class="font-semibold text-primary-container"> · WebP</span>
+                                    </p>
+                                    <div class="mt-2.5 flex items-center justify-between border-t border-[#E4E7EC] pt-2">
+                                        <span class="text-[10px] text-[#667085]">{{ formatDate(file.created_at) }}</span>
+                                        <div class="flex gap-1">
+                                            <button type="button" class="grid h-7 w-7 place-items-center border border-[#9AAEAA] text-primary-container hover:bg-primary-subtle" aria-label="Ver foto" @click="openLightboxById(file.id)"><Eye class="h-3.5 w-3.5" /></button>
+                                            <a :href="appUrl(`/patient-files/${file.id}/download`)" class="grid h-7 w-7 place-items-center border border-[#9AAEAA] text-primary-container hover:bg-primary-subtle" aria-label="Descargar"><Download class="h-3.5 w-3.5" /></a>
+                                            <button type="button" class="grid h-7 w-7 place-items-center border border-[#F5A3A0] text-[#B42318] hover:bg-[#FFF1F0]" aria-label="Eliminar" @click="deleteFile(file)"><Trash2 class="h-3.5 w-3.5" /></button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </article>
+                        </div>
+                    </div>
+
+                    <div v-if="filteredNonImageFiles.length || patient.consents.length" class="space-y-2">
+                        <h3 class="text-sm font-bold uppercase tracking-wide text-[#52615E]">Documentos y consentimientos</h3>
+                        <div class="grid gap-3 md:grid-cols-2">
+                            <article v-for="file in filteredNonImageFiles" :key="file.id" class="flex items-center gap-3 border border-[#BDC9C6] bg-white p-4">
+                                <FileText class="h-7 w-7 shrink-0 text-primary-container" />
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate font-semibold text-[#131B2E]">{{ file.original_name }}</p>
+                                    <p class="text-xs text-[#667085]">{{ categoryLabel(file.category) }} · {{ formatBytes(file.size_bytes) }}<span v-if="file.tooth_number"> · Pieza {{ file.tooth_number }}</span></p>
+                                    <p v-if="file.notes" class="mt-1 line-clamp-2 text-xs text-[#52615E]">{{ file.notes }}</p>
+                                </div>
+                                <div class="flex shrink-0 gap-1">
+                                    <a v-if="file.mime_type === 'application/pdf'" :href="appUrl(`/patient-files/${file.id}/view`)" target="_blank" rel="noopener" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container" aria-label="Ver archivo"><Eye class="h-4 w-4" /></a>
+                                    <a :href="appUrl(`/patient-files/${file.id}/download`)" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container" aria-label="Descargar archivo"><Download class="h-4 w-4" /></a>
+                                    <button type="button" class="grid h-9 w-9 place-items-center border border-[#F5A3A0] text-[#B42318]" aria-label="Eliminar archivo" @click="deleteFile(file)"><Trash2 class="h-4 w-4" /></button>
+                                </div>
+                            </article>
+                            <Link v-for="consent in patient.consents" :key="consent.id" :href="`/patients/${patient.id}/consents?consent_id=${consent.id}`" class="flex items-center gap-3 border border-primary-border bg-primary-subtle p-4 transition hover:border-primary-container"><ShieldAlert class="h-7 w-7 shrink-0 text-primary-container" /><div><p class="font-semibold">{{ consent.title }}</p><p class="text-xs text-[#52615E]">Firmado por {{ consent.signed_by_name }} · {{ formatDate(consent.signed_at) }}</p><p class="mt-1 text-xs font-bold text-primary-container">Abrir documento sellado →</p></div></Link>
+                        </div>
+                    </div>
+
+                    <p v-if="!filteredFiles.length && !patient.consents.length" class="border border-[#BDC9C6] bg-white p-10 text-center text-sm text-[#667085]">No hay archivos en esta categoría todavía.</p>
+                </section>
+            </div>
+        </div>
+
+        <!-- Clinical Photo Lightbox Modal -->
+        <div v-if="currentLightboxFile" class="fixed inset-0 z-50 flex flex-col bg-black/90 text-white" @click.self="closeLightbox">
+            <header class="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-4 py-3">
+                <div class="min-w-0">
+                    <p class="truncate text-sm font-semibold">{{ currentLightboxFile.notes || currentLightboxFile.original_name }}</p>
+                    <p class="text-xs text-white/70">
+                        {{ (lightboxIndex ?? 0) + 1 }} / {{ imageFiles.length }} · {{ categoryLabel(currentLightboxFile.category) }} · {{ formatBytes(currentLightboxFile.size_bytes) }}
+                        <span v-if="currentLightboxFile.metadata?.width"> · {{ currentLightboxFile.metadata.width }}×{{ currentLightboxFile.metadata.height }}px</span>
+                    </p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" class="grid h-9 w-9 place-items-center rounded border border-white/25 hover:bg-white/15" aria-label="Rotar 90 grados" @click="lightboxRotation = (lightboxRotation + 90) % 360"><RotateCw class="h-4 w-4" /></button>
+                    <button type="button" class="grid h-9 w-9 place-items-center rounded border border-white/25 hover:bg-white/15" aria-label="Alejar" @click="lightboxZoom = Math.max(1, Number((lightboxZoom - 0.5).toFixed(1)))"><ZoomOut class="h-4 w-4" /></button>
+                    <button type="button" class="grid h-9 w-9 place-items-center rounded border border-white/25 hover:bg-white/15" aria-label="Acercar" @click="lightboxZoom = Math.min(2.5, Number((lightboxZoom + 0.5).toFixed(1)))"><ZoomIn class="h-4 w-4" /></button>
+                    <a :href="appUrl(`/patient-files/${currentLightboxFile.id}/download`)" class="grid h-9 w-9 place-items-center rounded border border-white/25 hover:bg-white/15" aria-label="Descargar"><Download class="h-4 w-4" /></a>
+                    <button type="button" class="grid h-9 w-9 place-items-center rounded border border-red-400/50 text-red-300 hover:bg-red-500/20" aria-label="Eliminar" @click="deleteFile(currentLightboxFile)"><Trash2 class="h-4 w-4" /></button>
+                    <button type="button" class="grid h-9 w-9 place-items-center rounded border border-white/25 hover:bg-white/15" aria-label="Cerrar" @click="closeLightbox"><X class="h-5 w-5" /></button>
+                </div>
+            </header>
+
+            <div class="relative flex flex-1 items-center justify-center overflow-auto p-6">
+                <button v-if="imageFiles.length > 1" type="button" class="fixed left-4 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/60 text-white hover:bg-black/85" aria-label="Foto anterior" @click="stepLightbox(-1)"><ChevronLeft class="h-6 w-6" /></button>
+                <img
+                    :src="appUrl(`/patient-files/${currentLightboxFile.id}/view`)"
+                    :alt="currentLightboxFile.original_name"
+                    class="max-h-[80vh] max-w-[90vw] object-contain transition-transform duration-200"
+                    :style="{ transform: `rotate(${lightboxRotation}deg) scale(${lightboxZoom})` }"
+                />
+                <button v-if="imageFiles.length > 1" type="button" class="fixed right-4 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/60 text-white hover:bg-black/85" aria-label="Foto siguiente" @click="stepLightbox(1)"><ChevronRight class="h-6 w-6" /></button>
             </div>
         </div>
     </ClinicLayout>

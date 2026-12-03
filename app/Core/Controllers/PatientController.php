@@ -160,13 +160,20 @@ class PatientController extends Controller
             'identification_type' => ['nullable', 'string', 'max:50'],
             'identification_number' => ['nullable', 'string', 'max:50'],
             'birth_date' => ['nullable', 'date'],
+            'birth_place' => ['nullable', 'string', 'max:150'],
             'gender' => ['nullable', 'string', 'in:male,female,other'],
+            'marital_status' => ['nullable', 'string', 'max:50'],
+            'nationality' => ['nullable', 'string', 'max:100'],
             'patient_type' => ['nullable', 'string', 'in:new,returning,vip'],
             'phone' => ['nullable', 'string', 'max:50'],
             'secondary_phone' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:500'],
+            'neighborhood' => ['nullable', 'string', 'max:150'],
             'city' => ['nullable', 'string', 'max:100'],
+            'occupation' => ['nullable', 'string', 'max:150'],
+            'ethnicity' => ['nullable', 'string', 'max:100'],
+            'education_level' => ['nullable', 'string', 'max:100'],
             'blood_type' => ['nullable', 'string', 'max:10'],
             'emergency_contact_name' => ['nullable', 'string', 'max:255'],
             'emergency_contact_phone' => ['nullable', 'string', 'max:50'],
@@ -178,6 +185,7 @@ class PatientController extends Controller
             'insurance_company' => ['nullable', 'string', 'max:255'],
             'insurance_policy_number' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
+            'chief_complaint' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['string', 'max:50'],
             // Medical history
@@ -205,13 +213,20 @@ class PatientController extends Controller
                 'identification_type' => $validated['identification_type'] ?? null,
                 'identification_number' => $validated['identification_number'] ?? null,
                 'birth_date' => $validated['birth_date'] ?? null,
+                'birth_place' => $validated['birth_place'] ?? null,
                 'gender' => $validated['gender'] ?? null,
+                'marital_status' => $validated['marital_status'] ?? null,
+                'nationality' => $validated['nationality'] ?? null,
                 'patient_type' => $validated['patient_type'] ?? 'new',
                 'phone' => $validated['phone'] ?? null,
                 'secondary_phone' => $validated['secondary_phone'] ?? null,
                 'email' => $validated['email'] ?? null,
                 'address' => $validated['address'] ?? null,
+                'neighborhood' => $validated['neighborhood'] ?? null,
                 'city' => $validated['city'] ?? null,
+                'occupation' => $validated['occupation'] ?? null,
+                'ethnicity' => $validated['ethnicity'] ?? null,
+                'education_level' => $validated['education_level'] ?? null,
                 'blood_type' => $validated['blood_type'] ?? null,
                 'emergency_contact_name' => $validated['emergency_contact_name'] ?? null,
                 'emergency_contact_phone' => $validated['emergency_contact_phone'] ?? null,
@@ -223,6 +238,7 @@ class PatientController extends Controller
                 'insurance_company' => $validated['insurance_company'] ?? null,
                 'insurance_policy_number' => $validated['insurance_policy_number'] ?? null,
                 'notes' => $validated['notes'] ?? null,
+                'chief_complaint' => $validated['chief_complaint'] ?? null,
                 'tags' => $validated['tags'] ?? [],
                 'status' => 'active',
             ]);
@@ -312,13 +328,20 @@ class PatientController extends Controller
             'identification_type' => ['nullable', 'string', 'max:50'],
             'identification_number' => ['nullable', 'string', 'max:50'],
             'birth_date' => ['nullable', 'date'],
+            'birth_place' => ['nullable', 'string', 'max:150'],
             'gender' => ['nullable', 'string', 'in:male,female,other'],
+            'marital_status' => ['nullable', 'string', 'max:50'],
+            'nationality' => ['nullable', 'string', 'max:100'],
             'patient_type' => ['nullable', 'string', 'in:new,returning,vip'],
             'phone' => ['nullable', 'string', 'max:50'],
             'secondary_phone' => ['nullable', 'string', 'max:50'],
             'email' => ['nullable', 'email', 'max:255'],
             'address' => ['nullable', 'string', 'max:500'],
+            'neighborhood' => ['nullable', 'string', 'max:150'],
             'city' => ['nullable', 'string', 'max:100'],
+            'occupation' => ['nullable', 'string', 'max:150'],
+            'ethnicity' => ['nullable', 'string', 'max:100'],
+            'education_level' => ['nullable', 'string', 'max:100'],
             'blood_type' => ['nullable', 'string', 'max:10'],
             'emergency_contact_name' => ['nullable', 'string', 'max:255'],
             'emergency_contact_phone' => ['nullable', 'string', 'max:50'],
@@ -330,6 +353,7 @@ class PatientController extends Controller
             'insurance_company' => ['nullable', 'string', 'max:255'],
             'insurance_policy_number' => ['nullable', 'string', 'max:100'],
             'notes' => ['nullable', 'string'],
+            'chief_complaint' => ['nullable', 'string', 'max:1000'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['string', 'max:50'],
             // Medical history
@@ -353,13 +377,20 @@ class PatientController extends Controller
                 'identification_type' => $validated['identification_type'] ?? null,
                 'identification_number' => $validated['identification_number'] ?? null,
                 'birth_date' => $validated['birth_date'] ?? null,
+                'birth_place' => $validated['birth_place'] ?? null,
                 'gender' => $validated['gender'] ?? null,
+                'marital_status' => $validated['marital_status'] ?? null,
+                'nationality' => $validated['nationality'] ?? null,
                 'patient_type' => $validated['patient_type'] ?? $patient->patient_type,
                 'phone' => $validated['phone'] ?? null,
                 'secondary_phone' => $validated['secondary_phone'] ?? null,
                 'email' => $validated['email'] ?? null,
                 'address' => $validated['address'] ?? null,
+                'neighborhood' => $validated['neighborhood'] ?? null,
                 'city' => $validated['city'] ?? null,
+                'occupation' => $validated['occupation'] ?? null,
+                'ethnicity' => $validated['ethnicity'] ?? null,
+                'education_level' => $validated['education_level'] ?? null,
                 'blood_type' => $validated['blood_type'] ?? null,
                 'emergency_contact_name' => $validated['emergency_contact_name'] ?? null,
                 'emergency_contact_phone' => $validated['emergency_contact_phone'] ?? null,
@@ -371,6 +402,7 @@ class PatientController extends Controller
                 'insurance_company' => $validated['insurance_company'] ?? null,
                 'insurance_policy_number' => $validated['insurance_policy_number'] ?? null,
                 'notes' => $validated['notes'] ?? null,
+                'chief_complaint' => $validated['chief_complaint'] ?? null,
                 'tags' => $validated['tags'] ?? [],
             ]);
 
@@ -398,7 +430,7 @@ class PatientController extends Controller
     }
 
     /**
-     * Upload and attach a clinical file to patient.
+     * Upload and attach one or multiple clinical files/photos to a patient.
      */
     public function uploadFile(Request $request, string $id): RedirectResponse
     {
@@ -407,6 +439,10 @@ class PatientController extends Controller
 
         $validated = $request->validate([
             'file' => $isProfilePhoto
+                ? ['nullable', 'required_without:files', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120']
+                : ['nullable', 'required_without:files', 'file', 'max:20480'],
+            'files' => ['nullable', 'required_without:file', 'array', 'min:1', 'max:20'],
+            'files.*' => $isProfilePhoto
                 ? ['required', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120']
                 : ['required', 'file', 'max:20480'],
             'category' => ['required', 'string', 'in:radiography,lab_result,document,consent,photo,profile_photo'],
@@ -422,81 +458,149 @@ class PatientController extends Controller
                 ->findOrFail($validated['odontogram_entry_id']);
         }
 
-        $file = $request->file('file');
-        if (! $file) {
+        $uploadedFiles = [];
+        if ($request->hasFile('files')) {
+            $uploadedFiles = array_values(array_filter((array) $request->file('files')));
+        } elseif ($request->hasFile('file')) {
+            $uploadedFiles = [$request->file('file')];
+        }
+
+        if (empty($uploadedFiles)) {
             return redirect()->back()->withErrors(['file' => 'Archivo no proporcionado']);
         }
 
-        $stored = $this->uploadService->store(
-            $file,
-            $request->input('category', 'documents'),
-            $isProfilePhoto ? 5 * 1024 * 1024 : null,
-        );
+        $count = 0;
+        foreach ($uploadedFiles as $file) {
+            $stored = $this->uploadService->store(
+                $file,
+                $request->input('category', 'documents'),
+                $isProfilePhoto ? 5 * 1024 * 1024 : null,
+            );
 
-        $patient->files()->create([
-            'category' => $request->input('category'),
-            'filename' => $stored['filename'],
-            'original_name' => $stored['original_name'],
-            'mime_type' => $stored['mime_type'],
-            'size_bytes' => $stored['size_bytes'],
-            'stored_path' => $stored['stored_path'],
-            'notes' => $request->input('notes'),
-            'tooth_number' => $validated['tooth_number'] ?? null,
-            'odontogram_entry_id' => $validated['odontogram_entry_id'] ?? null,
-            'encounter_id' => $validated['encounter_id'] ?? null,
-            'taken_at' => $validated['taken_at'] ?? null,
-            'uploaded_by_user_id' => Auth::guard('web')->id(),
-        ]);
+            $patient->files()->create([
+                'category' => $request->input('category'),
+                'filename' => $stored['filename'],
+                'original_name' => $stored['original_name'],
+                'mime_type' => $stored['mime_type'],
+                'size_bytes' => $stored['size_bytes'],
+                'stored_path' => $stored['stored_path'],
+                'notes' => $request->input('notes'),
+                'tooth_number' => $validated['tooth_number'] ?? null,
+                'odontogram_entry_id' => $validated['odontogram_entry_id'] ?? null,
+                'encounter_id' => $validated['encounter_id'] ?? null,
+                'taken_at' => $validated['taken_at'] ?? null,
+                'metadata' => $stored['metadata'] ?? null,
+                'uploaded_by_user_id' => Auth::guard('web')->id(),
+            ]);
 
-        $this->auditLogger->logTenant('patient.file_uploaded', 'PatientFile', $patient->id, [
-            'original_name' => $stored['original_name'],
-            'category' => $request->input('category'),
-        ]);
+            $this->auditLogger->logTenant('patient.file_uploaded', 'PatientFile', $patient->id, [
+                'original_name' => $stored['original_name'],
+                'category' => $request->input('category'),
+                'size_bytes' => $stored['size_bytes'],
+                'optimized' => $stored['metadata']['optimized'] ?? false,
+            ]);
+            $count++;
+        }
 
-        return redirect()->back()->with(
-            'success',
-            $isProfilePhoto ? 'Foto de perfil actualizada.' : 'Archivo clínico subido y adjuntado con éxito.',
-        );
+        $message = $isProfilePhoto
+            ? 'Foto de perfil actualizada.'
+            : ($count > 1 ? "{$count} archivos clínicos optimizados y adjuntados con éxito." : 'Archivo clínico subido y adjuntado con éxito.');
+
+        return redirect()->back()->with('success', $message);
     }
 
     /** Display a private clinical file inline when the browser supports its MIME type. */
     public function viewFile(string $id): StreamedResponse
     {
-        return $this->serveFile($id, 'inline');
+        return $this->serveFile($id, 'inline', false);
+    }
+
+    /** Display a lightweight thumbnail for an image clinical file (falls back to full file). */
+    public function thumbnailFile(string $id): StreamedResponse
+    {
+        return $this->serveFile($id, 'inline', true);
     }
 
     /** Download a private clinical file through the authenticated tenant context. */
     public function downloadFile(string $id): StreamedResponse
     {
-        return $this->serveFile($id, 'attachment');
+        return $this->serveFile($id, 'attachment', false);
     }
 
-    private function serveFile(string $id, string $disposition): StreamedResponse
+    /** Delete a clinical file from patient record and tenant storage. */
+    public function destroyFile(string $id): RedirectResponse
     {
         $file = PatientFile::findOrFail($id);
         $tenant = $this->tenantContext->requireCurrent();
         $expectedPrefix = "tenants/{$tenant->id}/uploads/";
 
-        if (! str_starts_with($file->stored_path, $expectedPrefix)) {
-            abort(404);
+        $disk = Storage::disk('local');
+        if (str_starts_with($file->stored_path, $expectedPrefix) && $disk->exists($file->stored_path)) {
+            $disk->delete($file->stored_path);
         }
+
+        $thumbPath = is_array($file->metadata) ? ($file->metadata['thumbnail_path'] ?? null) : null;
+        if (is_string($thumbPath) && str_starts_with($thumbPath, $expectedPrefix) && $disk->exists($thumbPath)) {
+            $disk->delete($thumbPath);
+        }
+
+        $file->delete();
+
+        $this->auditLogger->logTenant('patient.file_deleted', 'PatientFile', $file->id, [
+            'patient_id' => $file->patient_id,
+            'original_name' => $file->original_name,
+        ]);
+
+        return redirect()->back()->with('success', 'Archivo eliminado de la ficha.');
+    }
+
+    private function serveFile(string $id, string $disposition, bool $preferThumbnail): StreamedResponse
+    {
+        $file = PatientFile::findOrFail($id);
+        $tenant = $this->tenantContext->requireCurrent();
+        $expectedPrefix = "tenants/{$tenant->id}/uploads/";
 
         $disk = Storage::disk('local');
-        if (! $disk->exists($file->stored_path)) {
+        $targetPath = $file->stored_path;
+
+        if ($preferThumbnail && is_array($file->metadata) && is_string($file->metadata['thumbnail_path'] ?? null)) {
+            $thumbPath = $file->metadata['thumbnail_path'];
+            if (str_starts_with($thumbPath, $expectedPrefix) && $disk->exists($thumbPath)) {
+                $targetPath = $thumbPath;
+            }
+        }
+
+        if (! str_starts_with($targetPath, $expectedPrefix)) {
             abort(404);
         }
 
-        $this->auditLogger->logTenant(
-            $disposition === 'attachment' ? 'patient.file_downloaded' : 'patient.file_viewed',
-            'PatientFile',
-            $file->id,
-            ['patient_id' => $file->patient_id, 'mime_type' => $file->mime_type]
-        );
+        if (! $disk->exists($targetPath)) {
+            abort(404);
+        }
+
+        if (! $preferThumbnail) {
+            $this->auditLogger->logTenant(
+                $disposition === 'attachment' ? 'patient.file_downloaded' : 'patient.file_viewed',
+                'PatientFile',
+                $file->id,
+                ['patient_id' => $file->patient_id, 'mime_type' => $file->mime_type]
+            );
+        }
+
+        $headers = [
+            'Content-Type' => $file->mime_type,
+            'X-Content-Type-Options' => 'nosniff',
+        ];
+
+        if ($disposition === 'inline') {
+            $headers['Cache-Control'] = 'private, max-age=86400';
+            $headers['ETag'] = '"'.sha1($targetPath.'|'.($file->updated_at?->timestamp ?? 0)).'"';
+        }
 
         return $disk->response(
-            $file->stored_path,
+            $targetPath,
             $file->original_name,
-            ['Content-Type' => $file->mime_type, 'X-Content-Type-Options' => 'nosniff'],
+            $headers,
             $disposition
         );
     }

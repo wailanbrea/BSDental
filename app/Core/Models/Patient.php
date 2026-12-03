@@ -18,13 +18,19 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $identification_type
  * @property string|null $identification_number
  * @property Carbon|null $birth_date
+ * @property string|null $birth_place
  * @property string|null $gender
+ * @property string|null $marital_status
+ * @property string|null $nationality
  * @property string|null $phone
  * @property string|null $secondary_phone
  * @property string|null $email
  * @property string|null $address
+ * @property string|null $neighborhood
  * @property string|null $city
  * @property string|null $occupation
+ * @property string|null $ethnicity
+ * @property string|null $education_level
  * @property string|null $blood_type
  * @property string|null $emergency_contact_name
  * @property string|null $emergency_contact_phone
@@ -37,6 +43,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property string|null $insurance_policy_number
  * @property string|null $source
  * @property string|null $notes
+ * @property string|null $chief_complaint
  * @property list<string>|null $tags
  * @property string $status
  * @property string $patient_type
@@ -98,13 +105,19 @@ class Patient extends Model
         'identification_type',
         'identification_number',
         'birth_date',
+        'birth_place',
         'gender',
+        'marital_status',
+        'nationality',
         'phone',
         'secondary_phone',
         'email',
         'address',
+        'neighborhood',
         'city',
         'occupation',
+        'ethnicity',
+        'education_level',
         'blood_type',
         'emergency_contact_name',
         'emergency_contact_phone',
@@ -117,6 +130,7 @@ class Patient extends Model
         'insurance_policy_number',
         'source',
         'notes',
+        'chief_complaint',
         'tags',
         'status',
         'patient_type',

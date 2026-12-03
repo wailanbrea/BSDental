@@ -36,13 +36,20 @@ interface EditablePatient {
     identification_type: string | null
     identification_number: string | null
     birth_date: string | null
+    birth_place: string | null
     gender: string | null
+    marital_status: string | null
+    nationality: string | null
     patient_type: 'new' | 'returning' | 'vip'
     phone: string | null
     secondary_phone: string | null
     email: string | null
     address: string | null
+    neighborhood: string | null
     city: string | null
+    occupation: string | null
+    ethnicity: string | null
+    education_level: string | null
     blood_type: string | null
     emergency_contact_name: string | null
     emergency_contact_phone: string | null
@@ -54,6 +61,7 @@ interface EditablePatient {
     insurance_company: string | null
     insurance_policy_number: string | null
     notes: string | null
+    chief_complaint: string | null
     tags: string[] | null
     medical_history: {
         allergies: string[] | null
@@ -82,13 +90,20 @@ const form = useForm({
     identification_type: props.patient?.identification_type ?? 'CEDULA',
     identification_number: props.patient?.identification_number ?? '',
     birth_date: props.patient?.birth_date?.slice(0, 10) ?? '',
+    birth_place: props.patient?.birth_place ?? '',
     gender: props.patient?.gender ?? '',
+    marital_status: props.patient?.marital_status ?? '',
+    nationality: props.patient?.nationality ?? '',
     patient_type: props.patient?.patient_type ?? 'new',
     phone: props.patient?.phone ?? '',
     secondary_phone: props.patient?.secondary_phone ?? '',
     email: props.patient?.email ?? '',
     address: props.patient?.address ?? '',
+    neighborhood: props.patient?.neighborhood ?? '',
     city: props.patient?.city ?? '',
+    occupation: props.patient?.occupation ?? '',
+    ethnicity: props.patient?.ethnicity ?? '',
+    education_level: props.patient?.education_level ?? '',
     blood_type: props.patient?.blood_type ?? '',
     emergency_contact_name: props.patient?.emergency_contact_name ?? '',
     emergency_contact_phone: props.patient?.emergency_contact_phone ?? '',
@@ -100,6 +115,7 @@ const form = useForm({
     insurance_company: props.patient?.insurance_company ?? '',
     insurance_policy_number: props.patient?.insurance_policy_number ?? '',
     notes: props.patient?.notes ?? '',
+    chief_complaint: props.patient?.chief_complaint ?? '',
     tags: [...(props.patient?.tags ?? [])],
     allergies: [...(medicalHistory?.allergies ?? [])],
     systemic_conditions: [...(medicalHistory?.systemic_conditions ?? [])],
@@ -261,14 +277,22 @@ function submit() {
                         <label class="field"><span>Tipo de documento</span><select v-model="form.identification_type"><option value="">Sin especificar</option><option value="CEDULA">Cédula</option><option value="DNI">DNI</option><option value="PASSPORT">Pasaporte</option><option value="RUT">RUT</option></select></label>
                         <label class="field"><span>Número de documento</span><div class="relative"><input v-model="form.identification_number" class="w-full pr-9" autocomplete="off" /><LoaderCircle v-if="checkingDuplicates" class="absolute right-3 top-2.5 h-4 w-4 animate-spin text-primary-container" /></div></label>
                         <label class="field"><span>Fecha de nacimiento</span><input v-model="form.birth_date" type="date" /></label>
-                        <label class="field"><span>Género</span><select v-model="form.gender"><option value="">Sin especificar</option><option value="male">Masculino</option><option value="female">Femenino</option><option value="other">Otro</option></select></label>
+                        <label class="field"><span>Lugar de nacimiento</span><input v-model="form.birth_place" placeholder="Ej. Santo Domingo" /></label>
+                        <label class="field"><span>Sexo / Género</span><select v-model="form.gender"><option value="">Sin especificar</option><option value="male">Masculino</option><option value="female">Femenino</option><option value="other">Otro</option></select></label>
+                        <label class="field"><span>Estado civil</span><select v-model="form.marital_status"><option value="">Sin especificar</option><option value="Soltero/a">Soltero/a</option><option value="Casado/a">Casado/a</option><option value="Unión libre">Unión libre</option><option value="Divorciado/a">Divorciado/a</option><option value="Viudo/a">Viudo/a</option></select></label>
+                        <label class="field"><span>Nacionalidad</span><input v-model="form.nationality" placeholder="Ej. Dominicana" /></label>
+                        <label class="field"><span>Ocupación</span><input v-model="form.occupation" placeholder="Ej. Independiente" /></label>
+                        <label class="field"><span>Nivel educacional</span><select v-model="form.education_level"><option value="">Sin especificar</option><option value="Primaria">Primaria</option><option value="Secundaria / Bachiller">Secundaria / Bachiller</option><option value="Técnico">Técnico</option><option value="Universitario">Universitario</option><option value="Postgrado / Maestría">Postgrado / Maestría</option><option value="Otro">Otro</option></select></label>
+                        <label class="field"><span>Etnia</span><input v-model="form.ethnicity" placeholder="Opcional" /></label>
                         <label class="field"><span>Tipo de paciente</span><select v-model="form.patient_type"><option value="new">Nuevo</option><option value="returning">Recurrente</option><option value="vip">Preferente</option></select></label>
                         <label class="field"><span>Grupo sanguíneo</span><select v-model="form.blood_type"><option value="">Sin registrar</option><option v-for="type in ['O+','O-','A+','A-','B+','B-','AB+','AB-']" :key="type" :value="type">{{ type }}</option></select></label>
-                        <label class="field"><span>Ciudad</span><input v-model="form.city" autocomplete="address-level2" /></label>
-                        <label class="field"><span>Teléfono principal</span><input v-model="form.phone" type="tel" autocomplete="tel" /><small v-if="form.errors.phone">{{ form.errors.phone }}</small></label>
-                        <label class="field"><span>Teléfono secundario</span><input v-model="form.secondary_phone" type="tel" /></label>
+                        <label class="field"><span>Celular / Teléfono principal</span><input v-model="form.phone" type="tel" autocomplete="tel" /><small v-if="form.errors.phone">{{ form.errors.phone }}</small></label>
+                        <label class="field"><span>Teléfono residencial / secundario</span><input v-model="form.secondary_phone" type="tel" /></label>
                         <label class="field md:col-span-2"><span>Correo electrónico</span><input v-model="form.email" type="email" autocomplete="email" /><small v-if="form.errors.email">{{ form.errors.email }}</small></label>
+                        <label class="field"><span>Barrio / Sector</span><input v-model="form.neighborhood" placeholder="Ej. Ens. Naco" /></label>
+                        <label class="field"><span>Ciudad</span><input v-model="form.city" autocomplete="address-level2" /></label>
                         <label class="field md:col-span-2 xl:col-span-4"><span>Dirección residencial</span><input v-model="form.address" autocomplete="street-address" /></label>
+                        <label class="field md:col-span-2 xl:col-span-4"><span>Motivo de consulta inicial</span><textarea v-model="form.chief_complaint" rows="2" placeholder="Ej. Limpieza y chequeo general, dolor en molar, evaluación protésica..."></textarea></label>
                     </div>
                 </section>
 
