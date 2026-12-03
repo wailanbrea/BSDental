@@ -186,6 +186,10 @@ function formatMoney(value: number | string | null) {
 }
 function formatDate(value: string | null, includeTime = false) {
     if (!value) return '—'
+    if (!includeTime && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+        const [year, month, day] = value.slice(0, 10).split('-').map(Number)
+        return new Intl.DateTimeFormat('es-DO', { dateStyle: 'medium' }).format(new Date(year, month - 1, day))
+    }
     return new Intl.DateTimeFormat('es-DO', includeTime ? { dateStyle: 'medium', timeStyle: 'short' } : { dateStyle: 'medium' }).format(new Date(value))
 }
 function formatBytes(bytes: number) {
@@ -331,12 +335,12 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                             </div>
                         </div>
                     </div>
-                    <div class="flex flex-wrap gap-2">
-                        <Link :href="`/appointments?create=1&patient_id=${patient.id}`" class="inline-flex h-10 items-center gap-2 bg-primary px-4 text-sm font-semibold text-white"><Calendar class="h-4 w-4" /> Agendar cita</Link>
-                        <Link :href="`/patients/${patient.id}/encounters/create`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary"><FileHeart class="h-4 w-4" /> Nueva evolución</Link>
-                        <Link :href="`/patients/${patient.id}/quotes/create`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary"><FileText class="h-4 w-4" /> Presupuesto</Link>
-                        <Link :href="`/patients/${patient.id}/billing`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-primary"><DollarSign class="h-4 w-4" /> Cobro</Link>
-                        <Link :href="`/patients/${patient.id}/edit`" class="inline-flex h-10 items-center gap-2 border border-[#9AAEAA] bg-white px-3 text-sm font-semibold text-[#344054]" aria-label="Editar paciente"><Pencil class="h-4 w-4" /> Editar</Link>
+                    <div class="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                        <Link :href="`/appointments?create=1&patient_id=${patient.id}`" class="inline-flex h-10 items-center justify-center gap-2 bg-primary px-3.5 text-xs font-semibold text-white sm:text-sm"><Calendar class="h-4 w-4 shrink-0" /> Agendar cita</Link>
+                        <Link :href="`/patients/${patient.id}/encounters/create`" class="inline-flex h-10 items-center justify-center gap-2 border border-[#9AAEAA] bg-white px-3.5 text-xs font-semibold text-primary sm:text-sm"><FileHeart class="h-4 w-4 shrink-0" /> Nueva evolución</Link>
+                        <Link :href="`/patients/${patient.id}/quotes/create`" class="inline-flex h-10 items-center justify-center gap-2 border border-[#9AAEAA] bg-white px-3.5 text-xs font-semibold text-primary sm:text-sm"><FileText class="h-4 w-4 shrink-0" /> Presupuesto</Link>
+                        <Link :href="`/patients/${patient.id}/billing`" class="inline-flex h-10 items-center justify-center gap-2 border border-[#9AAEAA] bg-white px-3.5 text-xs font-semibold text-primary sm:text-sm"><DollarSign class="h-4 w-4 shrink-0" /> Cobro</Link>
+                        <Link :href="`/patients/${patient.id}/edit`" class="col-span-2 inline-flex h-10 items-center justify-center gap-2 border border-[#9AAEAA] bg-white px-3.5 text-xs font-semibold text-[#344054] sm:col-span-1 sm:text-sm" aria-label="Editar paciente"><Pencil class="h-4 w-4 shrink-0" /> Editar</Link>
                     </div>
                 </div>
             </section>
@@ -402,7 +406,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
                 <section v-else-if="activeTab === 'history'" class="space-y-4"><div class="flex items-center justify-between"><div><h2 class="text-xl font-bold text-[#131B2E]">Historia clínica y evoluciones</h2><p class="text-sm text-[#667085]">Registro cronológico SOAP e inmutable.</p></div><Link :href="`/patients/${patient.id}/encounters/create`" class="inline-flex h-10 items-center gap-2 bg-primary px-4 text-sm font-semibold text-white"><Plus class="h-4 w-4" /> Nueva evolución</Link></div><Link v-for="encounter in patient.clinical_encounters" :key="encounter.id" :href="`/encounters/${encounter.id}`" class="block border border-[#BDC9C6] bg-white p-5 transition hover:border-primary-container"><div class="flex flex-wrap items-start justify-between gap-2"><div><p class="font-mono text-xs font-bold text-primary-container">{{ formatDate(encounter.encounter_date, true) }}</p><h3 class="mt-1 font-semibold text-[#131B2E]">{{ encounter.chief_complaint || 'Atención odontológica' }}</h3><p class="text-xs text-[#667085]">{{ encounter.professional?.full_name }}</p></div><span class="bg-primary-selected px-2 py-1 text-xs font-semibold text-primary-container">{{ statusLabel(encounter.status) }}</span></div><div class="mt-4 grid gap-3 md:grid-cols-2"><div v-for="field in [{ label: 'S', value: encounter.evolution?.subjective }, { label: 'O', value: encounter.evolution?.objective }, { label: 'A', value: encounter.evolution?.assessment }, { label: 'P', value: encounter.evolution?.plan }]" :key="field.label" class="border-l-2 border-[#9AAEAA] pl-3"><p class="text-xs font-bold text-primary-container">{{ field.label }}</p><p class="mt-1 text-sm text-[#455653]">{{ field.value || 'Sin registro' }}</p></div></div></Link><p v-if="!patient.clinical_encounters.length" class="border border-[#BDC9C6] bg-white p-10 text-center text-[#667085]">No hay evoluciones registradas.</p></section>
 
-                <section v-else-if="activeTab === 'odontogram'" class="space-y-4"><div class="flex items-center justify-between"><div><h2 class="text-xl font-bold text-[#131B2E]">Odontograma FDI</h2><p class="text-sm text-[#667085]">Estado vigente de las 32 piezas permanentes.</p></div><Link :href="appUrl(`/patients/${patient.id}/odontogram`)" class="h-10 bg-primary px-4 py-2.5 text-sm font-semibold text-white">Abrir odontograma interactivo</Link></div><div class="border border-[#BDC9C6] bg-white p-6"><OdontogramChart :matrix="odontogramMatrix" dentition="permanent" /></div></section>
+                <section v-else-if="activeTab === 'odontogram'" class="space-y-4"><div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 class="text-xl font-bold text-[#131B2E]">Odontograma FDI</h2><p class="text-sm text-[#667085]">Estado vigente de las 32 piezas permanentes.</p></div><Link :href="appUrl(`/patients/${patient.id}/odontogram`)" class="inline-flex h-10 items-center justify-center bg-primary px-4 text-sm font-semibold text-white">Abrir odontograma interactivo</Link></div><div class="overflow-x-auto border border-[#BDC9C6] bg-white p-4 sm:p-6"><OdontogramChart :matrix="odontogramMatrix" dentition="permanent" /></div></section>
 
                 <section v-else-if="activeTab === 'appointments'" class="space-y-4"><div class="flex items-end justify-between gap-3"><div><h2 class="text-xl font-bold text-[#131B2E]">Citas</h2><p class="text-sm text-[#667085]">Historial y próximos compromisos.</p></div><Link :href="`/appointments?create=1&patient_id=${patient.id}`" class="bg-primary px-4 py-2 text-sm font-semibold text-white">Nueva cita</Link></div><div class="overflow-hidden border border-[#BDC9C6] bg-white"><Link v-for="appointment in patient.appointments" :key="appointment.id" :href="`/appointments?date=${appointment.start_time.slice(0, 10)}&view=day&branch_id=${appointment.branch_id}&appointment_id=${appointment.id}`" class="grid gap-3 border-b border-[#D8E0DE] p-4 transition hover:bg-[#F7FAF9] md:grid-cols-[180px_1fr_180px_120px]"><span class="font-mono text-sm font-semibold">{{ formatDate(appointment.start_time, true) }}</span><div><p class="font-semibold text-[#131B2E]">{{ appointment.appointment_type?.name || appointment.reason || 'Consulta' }}</p><p class="text-xs text-[#667085]">{{ appointment.professional?.full_name }}</p></div><span class="text-sm text-[#52615E]">{{ appointment.reason }}</span><span class="text-xs font-bold text-primary-container">{{ statusLabel(appointment.status) }}</span></Link></div></section>
 
@@ -489,7 +493,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
                     <div v-if="filteredImageFiles.length" class="space-y-2">
                         <h3 class="text-sm font-bold uppercase tracking-wide text-[#52615E]">Galería de imágenes ({{ filteredImageFiles.length }})</h3>
-                        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                             <article v-for="file in filteredImageFiles" :key="file.id" class="group overflow-hidden border border-[#BDC9C6] bg-white">
                                 <button type="button" class="relative block aspect-[4/3] w-full overflow-hidden bg-[#0F172A]" @click="openLightboxById(file.id)">
                                     <img :src="appUrl(`/patient-files/${file.id}/thumbnail`)" :alt="file.original_name" loading="lazy" class="h-full w-full object-cover transition duration-200 group-hover:scale-105" />
@@ -505,10 +509,10 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                                     </p>
                                     <div class="mt-2.5 flex items-center justify-between border-t border-[#E4E7EC] pt-2">
                                         <span class="text-[10px] text-[#667085]">{{ formatDate(file.created_at) }}</span>
-                                        <div class="flex gap-1">
-                                            <button type="button" class="grid h-7 w-7 place-items-center border border-[#9AAEAA] text-primary-container hover:bg-primary-subtle" aria-label="Ver foto" @click="openLightboxById(file.id)"><Eye class="h-3.5 w-3.5" /></button>
-                                            <a :href="appUrl(`/patient-files/${file.id}/download`)" class="grid h-7 w-7 place-items-center border border-[#9AAEAA] text-primary-container hover:bg-primary-subtle" aria-label="Descargar"><Download class="h-3.5 w-3.5" /></a>
-                                            <button type="button" class="grid h-7 w-7 place-items-center border border-[#F5A3A0] text-[#B42318] hover:bg-[#FFF1F0]" aria-label="Eliminar" @click="deleteFile(file)"><Trash2 class="h-3.5 w-3.5" /></button>
+                                        <div class="flex gap-1.5">
+                                            <button type="button" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container hover:bg-primary-subtle" aria-label="Ver foto" @click="openLightboxById(file.id)"><Eye class="h-4 w-4" /></button>
+                                            <a :href="appUrl(`/patient-files/${file.id}/download`)" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container hover:bg-primary-subtle" aria-label="Descargar"><Download class="h-4 w-4" /></a>
+                                            <button type="button" class="grid h-9 w-9 place-items-center border border-[#F5A3A0] text-[#B42318] hover:bg-[#FFF1F0]" aria-label="Eliminar" @click="deleteFile(file)"><Trash2 class="h-4 w-4" /></button>
                                         </div>
                                     </div>
                                 </div>
