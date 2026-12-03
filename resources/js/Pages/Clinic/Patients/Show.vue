@@ -306,7 +306,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 <template>
     <Head :title="`${patient.full_name} — Ficha 360`" />
     <ClinicLayout>
-        <div class="-m-6 lg:-m-8">
+        <div class="-m-4 overflow-x-clip sm:-m-6 lg:-m-8">
             <section class="border-b border-[#BDC9C6] bg-[#FAF8FF] px-6 py-5 lg:px-8">
                 <div class="flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
                     <div class="flex items-start gap-4">
@@ -426,7 +426,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                     </div>
 
                     <form class="space-y-3 border border-[#BDC9C6] bg-white p-4" @submit.prevent="uploadFiles">
-                        <div class="grid gap-3 md:grid-cols-3">
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                             <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653]">
                                 Categoría
                                 <select v-model="fileForm.category" class="h-10 border border-[#BDC9C6] px-3 text-sm font-normal text-[#131B2E]">
@@ -444,9 +444,9 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                                     <option v-for="tooth in teeth" :key="tooth" :value="tooth">Pieza {{ tooth }}</option>
                                 </select>
                             </label>
-                            <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653]">
+                            <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653] sm:col-span-2 lg:col-span-1">
                                 Nota / descripción (opcional)
-                                <input v-model="fileForm.notes" type="text" placeholder="Ej. Foto intraoral frontal, ficha física..." class="h-10 border border-[#BDC9C6] px-3 text-sm font-normal text-[#131B2E]" />
+                                <input v-model="fileForm.notes" type="text" placeholder="Ej. Foto intraoral frontal, evolución..." class="h-10 border border-[#BDC9C6] px-3 text-sm font-normal text-[#131B2E]" />
                             </label>
                         </div>
 
