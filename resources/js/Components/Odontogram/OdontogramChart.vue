@@ -120,14 +120,14 @@ const centers: Point[] = [
 ]
 
 const labelPoints: Point[] = [
-  { x: 178, y: 73 },
-  { x: 135, y: 80 },
-  { x: 103, y: 101 },
-  { x: 75, y: 130 },
-  { x: 53, y: 163 },
-  { x: 39, y: 215 },
-  { x: 31, y: 274 },
-  { x: 29, y: 329 },
+  { x: 178, y: 74 },
+  { x: 141, y: 79 },
+  { x: 121, y: 95 },
+  { x: 111, y: 114 },
+  { x: 101, y: 136 },
+  { x: 92, y: 173 },
+  { x: 84, y: 232 },
+  { x: 77, y: 290 },
 ]
 
 const permanentGroups: ArchGroup[] = [
@@ -442,8 +442,8 @@ function tooltipStyle(tooth: number): Record<string, string> {
           </clipPath>
         </defs>
 
-        <path class="anatomy-zone" d="M94 243 Q204.5 79 315 243 Q204.5 309 94 243Z" fill="url(#palate-wash)" />
-        <path class="anatomy-zone" d="M94 451 Q204.5 385 315 451 Q204.5 615 94 451Z" fill="url(#tongue-wash)" />
+        <path class="anatomy-zone" d="M112 243 Q204.5 96 297 243 Q204.5 302 112 243Z" fill="url(#palate-wash)" />
+        <path class="anatomy-zone" d="M112 451 Q204.5 392 297 451 Q204.5 598 112 451Z" fill="url(#tongue-wash)" />
         <path class="arch-guide" d="M204.5 77 V617" />
         <text x="204.5" y="218" class="anatomy-label">PALADAR</text>
         <text x="204.5" y="488" class="anatomy-label">LENGUA</text>
