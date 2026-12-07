@@ -23,18 +23,31 @@ class ResolveTenantFromHost
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // 1. Check for explicit bsdental_tenant cookie
-        $cookieSlug = $request->cookies->get('bsdental_tenant');
-        if (! empty($cookieSlug)) {
-            $tenant = Tenant::query()->where('slug', $cookieSlug)->first();
-            if ($tenant instanceof Tenant && $tenant->isActive()) {
-                $this->tenantContext->makeCurrent($tenant);
+        $host = strtolower(trim($request->getHost()));
 
-                return $next($request);
+        // Only honor the bsdental_tenant cookie on shared portal / local hosts;
+        // dedicated tenant subdomains always resolve strictly by their own domain.
+        $sharedPortalHosts = array_filter([
+            'localhost',
+            '127.0.0.1',
+            'bsdental.bsolutions.dev',
+            strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)),
+        ]);
+
+        if (in_array($host, $sharedPortalHosts, true)) {
+            $cookieVal = $request->cookies->get('bsdental_tenant');
+            if (! empty($cookieVal)) {
+                $tenant = Tenant::query()
+                    ->where('slug', $cookieVal)
+                    ->orWhere('id', $cookieVal)
+                    ->first();
+                if ($tenant instanceof Tenant && $tenant->isActive()) {
+                    $this->tenantContext->makeCurrent($tenant);
+
+                    return $next($request);
+                }
             }
         }
-
-        $host = strtolower(trim($request->getHost()));
 
         if (in_array($host, ['localhost', '127.0.0.1'], true)) {
             $tenant = Tenant::query()

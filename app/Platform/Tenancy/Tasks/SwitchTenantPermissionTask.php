@@ -10,11 +10,16 @@ class SwitchTenantPermissionTask implements SwitchTenantTask
 {
     public function makeCurrent(IsTenant $tenant): void
     {
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $registrar = app(PermissionRegistrar::class);
+        $baseKey = (string) config('permission.cache.key', 'spatie.permission.cache');
+        $registrar->cacheKey = "{$baseKey}.tenant.{$tenant->getKey()}";
+        $registrar->clearPermissionsCollection();
     }
 
     public function forgetCurrent(): void
     {
-        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $registrar = app(PermissionRegistrar::class);
+        $registrar->cacheKey = (string) config('permission.cache.key', 'spatie.permission.cache');
+        $registrar->clearPermissionsCollection();
     }
 }
