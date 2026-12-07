@@ -40,9 +40,9 @@ function logout() {
 </script>
 
 <template>
-    <div class="min-h-screen bg-[#F8FAFC] text-[#131B2E] font-sans antialiased flex flex-col selection:bg-[#005C55] selection:text-white">
+    <div class="min-h-dvh bg-[#F8FAFC] text-[#131B2E] font-sans antialiased flex flex-col selection:bg-[#005C55] selection:text-white">
         <!-- SideNavBar Desktop (260px) -->
-        <nav class="w-[260px] h-screen fixed left-0 top-0 hidden md:flex flex-col bg-white border-r border-[#E2E8F0] z-50 py-4">
+        <nav class="w-[260px] h-dvh fixed left-0 top-0 hidden md:flex flex-col bg-white border-r border-[#E2E8F0] z-50 py-4">
             <!-- Brand Logo -->
             <div class="px-5 mb-8 flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-[#131B2E] text-white flex items-center justify-center shadow-xs">
@@ -85,7 +85,7 @@ function logout() {
         </nav>
 
         <!-- Main Wrapper -->
-        <div class="flex-1 ml-0 md:ml-[260px] flex flex-col min-h-screen">
+        <div class="flex-1 ml-0 md:ml-[260px] flex flex-col min-h-dvh">
             <!-- TopNavBar Sticky (64px) -->
             <header class="h-16 bg-white border-b border-[#E2E8F0] sticky top-0 z-40 px-4 sm:px-6 flex items-center justify-between shadow-xs">
                 <div class="flex items-center gap-4 flex-1">

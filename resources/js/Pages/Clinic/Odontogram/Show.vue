@@ -263,16 +263,16 @@ const verificationStatuses: Array<{
 ]
 
 const dentition = ref<'permanent' | 'primary'>(props.odontogram.type === 'pediatric' ? 'primary' : 'permanent')
-const selectedTooth = ref(dentition.value === 'primary' ? 51 : 11)
-const selectedTeeth = ref<number[]>([selectedTooth.value])
-const selectedSurfacesByTooth = ref<Record<number, SurfaceKey[]>>({ [selectedTooth.value]: ['all'] })
-const historyScope = ref<'surface' | 'selected' | 'all'>('selected')
+const selectedTooth = ref<number | null>(null)
+const selectedTeeth = ref<number[]>([])
+const selectedSurfacesByTooth = ref<Record<number, SurfaceKey[]>>({})
+const historyScope = ref<'surface' | 'selected' | 'all'>('all')
 const historySection = ref<HTMLElement | null>(null)
 const savedEntryNotice = ref(false)
 const loadedEntry = ref<EntryLog | null>(null)
 const amendmentMode = ref(false)
 const form = useForm<{
-  tooth_number: number
+  tooth_number: number | null
   tooth_numbers: number[]
   tooth_selections: Array<{ tooth_number: number; surfaces: SurfaceKey[] }>
   surfaces: SurfaceKey[]
@@ -285,9 +285,9 @@ const form = useForm<{
   supersedes_entry_id: string | null
   amendment_reason: string
 }>({
-  tooth_number: selectedTooth.value,
-  tooth_numbers: [selectedTooth.value],
-  tooth_selections: [{ tooth_number: selectedTooth.value, surfaces: ['all'] }],
+  tooth_number: null,
+  tooth_numbers: [],
+  tooth_selections: [],
   surfaces: ['all'],
   condition: 'caries',
   entry_type: 'diagnosis',
@@ -321,11 +321,11 @@ const arches = computed(() =>
         label: 'Temporal',
       },
 )
-const selectedData = computed(() => props.matrix[selectedTooth.value])
-const selectedEntries = computed(() => props.entries.filter((entry) => entry.tooth_number === selectedTooth.value))
-const activeHistorySurface = computed<Exclude<SurfaceKey, 'all'> | null>(() => (form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? (form.surfaces[0] as Exclude<SurfaceKey, 'all'>) : null))
+const selectedData = computed(() => (selectedTooth.value !== null ? props.matrix[selectedTooth.value] : undefined))
+const selectedEntries = computed(() => (selectedTooth.value !== null ? props.entries.filter((entry) => entry.tooth_number === selectedTooth.value) : []))
+const activeHistorySurface = computed<Exclude<SurfaceKey, 'all'> | null>(() => (selectedTooth.value !== null && form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? (form.surfaces[0] as Exclude<SurfaceKey, 'all'>) : null))
 const visibleEntries = computed(() => {
-  if (historyScope.value === 'all') return props.entries
+  if (historyScope.value === 'all' || selectedTooth.value === null) return props.entries
   if (historyScope.value === 'surface' && activeHistorySurface.value) {
     return selectedEntries.value.filter((entry) => entrySurfaceValues(entry).some((surface) => surface === activeHistorySurface.value || surface === 'all'))
   }
@@ -334,7 +334,7 @@ const visibleEntries = computed(() => {
 const allergies = computed(() => props.patient.medical_history?.allergies || [])
 const systemicConditions = computed(() => props.patient.medical_history?.systemic_conditions || [])
 const currentMedications = computed(() => props.patient.medical_history?.current_medications || [])
-const selectedDentalFiles = computed(() => props.dentalFiles.filter((file) => !file.tooth_number || file.tooth_number === selectedTooth.value))
+const selectedDentalFiles = computed(() => (selectedTooth.value === null ? props.dentalFiles : props.dentalFiles.filter((file) => !file.tooth_number || file.tooth_number === selectedTooth.value)))
 const periodontalByTooth = computed<Record<number, PeriodontalSummary>>(() => {
   const grouped: Record<number, PeriodontalMeasurement[]> = {}
   for (const measurement of props.periodontalExam?.measurements ?? []) {
@@ -423,23 +423,33 @@ function populateFormFromTooth(tooth: number, surface?: Exclude<SurfaceKey, 'all
 }
 function selectTooth(tooth: number) {
   if (selectedTeeth.value.includes(tooth)) {
-    if (selectedTeeth.value.length === 1) return
     selectedTeeth.value = selectedTeeth.value.filter((value) => value !== tooth)
     delete selectedSurfacesByTooth.value[tooth]
-    selectedTooth.value = selectedTeeth.value.at(-1)!
-    if (selectedTeeth.value.length === 1) populateFormFromTooth(selectedTooth.value)
-    else form.surfaces = [...surfacesForTooth(selectedTooth.value)]
+    selectedTooth.value = selectedTeeth.value.at(-1) ?? null
+    if (selectedTooth.value === null) {
+      loadedEntry.value = null
+      amendmentMode.value = false
+      historyScope.value = 'all'
+    } else if (selectedTeeth.value.length === 1) {
+      populateFormFromTooth(selectedTooth.value)
+    } else {
+      form.surfaces = [...surfacesForTooth(selectedTooth.value)]
+    }
   } else {
     selectedTeeth.value = [...selectedTeeth.value, tooth]
     selectedSurfacesByTooth.value[tooth] = ['all']
     selectedTooth.value = tooth
-    form.surfaces = ['all']
-    loadedEntry.value = null
-    amendmentMode.value = false
-    form.supersedes_entry_id = null
-    form.amendment_reason = ''
+    if (selectedTeeth.value.length === 1) {
+      populateFormFromTooth(tooth)
+    } else {
+      form.surfaces = ['all']
+      loadedEntry.value = null
+      amendmentMode.value = false
+      form.supersedes_entry_id = null
+      form.amendment_reason = ''
+    }
+    historyScope.value = 'selected'
   }
-  historyScope.value = 'selected'
   savedEntryNotice.value = false
 }
 function selectSurface(tooth: number, surface: Exclude<SurfaceKey, 'all'>) {
@@ -461,11 +471,12 @@ function selectSurface(tooth: number, surface: Exclude<SurfaceKey, 'all'>) {
 }
 function switchDentition(value: 'permanent' | 'primary') {
   dentition.value = value
-  const tooth = value === 'permanent' ? 11 : 51
-  selectedTeeth.value = [tooth]
-  selectedSurfacesByTooth.value = { [tooth]: ['all'] }
-  selectedTooth.value = tooth
-  populateFormFromTooth(tooth)
+  selectedTeeth.value = []
+  selectedSurfacesByTooth.value = {}
+  selectedTooth.value = null
+  loadedEntry.value = null
+  amendmentMode.value = false
+  historyScope.value = 'all'
 }
 function removeSelectedTooth(tooth: number) {
   selectTooth(tooth)
@@ -539,6 +550,7 @@ function submitRisk() {
   riskForm.post(appUrl(`/patients/${props.patient.id}/odontogram/caries-risk`), { preserveScroll: true })
 }
 function submitEntry() {
+  if (!selectedTeeth.value.length || selectedTooth.value === null) return
   form.tooth_number = selectedTooth.value
   form.tooth_numbers = [...selectedTeeth.value]
   form.tooth_selections = selectedTeeth.value.map((tooth) => ({
@@ -552,7 +564,7 @@ function submitEntry() {
       historyScope.value = form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? 'surface' : 'selected'
       savedEntryNotice.value = true
       nextTick(() => {
-        if (selectedTeeth.value.length === 1) populateFormFromTooth(selectedTooth.value)
+        if (selectedTeeth.value.length === 1 && selectedTooth.value !== null) populateFormFromTooth(selectedTooth.value)
         else resetForm()
         historySection.value?.scrollIntoView({
           behavior: 'smooth',
@@ -620,17 +632,22 @@ watch(
 
       <aside class="h-fit border border-[#D8E0DE] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)] 2xl:sticky 2xl:top-20">
         <header class="border-b border-[#D8E0DE] p-4">
-          <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">{{ selectedTeeth.length === 1 ? 'Pieza seleccionada' : `${selectedTeeth.length} piezas seleccionadas` }}</p>
-          <div class="mt-2 flex flex-wrap gap-2">
+          <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">{{ selectedTeeth.length === 0 ? 'Sin selección' : selectedTeeth.length === 1 ? 'Pieza seleccionada' : `${selectedTeeth.length} piezas seleccionadas` }}</p>
+          <div v-if="selectedTeeth.length" class="mt-2 flex flex-wrap gap-2">
             <span v-for="tooth in selectedTeeth" :key="tooth" class="inline-flex h-8 items-center gap-1 border border-primary-container bg-primary-selected px-2 font-mono text-sm font-bold text-primary">
               {{ tooth }}
               <small class="font-sans text-[9px] font-semibold">{{ surfacesForTooth(tooth).map((value) => surfaces.find((item) => item.value === value)?.short).join(' · ') }}</small>
-              <button v-if="selectedTeeth.length > 1" type="button" class="grid h-5 w-5 place-items-center hover:bg-white" :aria-label="`Quitar pieza ${tooth}`" @click="removeSelectedTooth(tooth)"><X class="h-3.5 w-3.5" /></button>
+              <button type="button" class="grid h-5 w-5 place-items-center hover:bg-white" :aria-label="`Quitar pieza ${tooth}`" @click="removeSelectedTooth(tooth)"><X class="h-3.5 w-3.5" /></button>
             </span>
           </div>
-          <p class="mt-2 text-xs text-[#64748B]">{{ selectedTeeth.length === 1 ? `${selectedEntries.length} registros históricos en la pieza` : 'La condición se guardará individualmente en cada pieza.' }}</p>
+          <p class="mt-2 text-xs text-[#64748B]">{{ selectedTeeth.length === 0 ? 'Haz clic en una o varias piezas del odontograma para comenzar.' : selectedTeeth.length === 1 ? `${selectedEntries.length} registros históricos en la pieza` : 'La condición se guardará individualmente en cada pieza.' }}</p>
         </header>
-        <form class="space-y-4 p-4" @submit.prevent="submitEntry">
+        <div v-if="!selectedTeeth.length" class="p-5 text-center text-xs text-[#64748B]">
+          <Stethoscope class="mx-auto mb-2 h-7 w-7 text-[#9AAEAA]" />
+          <p class="font-semibold text-[#344054]">Ninguna pieza seleccionada</p>
+          <p class="mt-1">Selecciona una o varias piezas dentales en el gráfico para registrar hallazgos, tratamientos o crear un presupuesto.</p>
+        </div>
+        <form v-else class="space-y-4 p-4" @submit.prevent="submitEntry">
           <section v-if="selectedPlannedTreatments.length" class="border border-[#B2DDFF] bg-[#EFF8FF] p-3">
             <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#175CD3]">Tratamiento relacionado</p>
             <div class="mt-2 divide-y divide-[#B2DDFF]">
@@ -743,7 +760,7 @@ watch(
         </form>
         <section class="border border-[#D8E0DE] bg-white">
           <header class="border-b border-[#D8E0DE] p-4">
-            <h2 class="flex items-center gap-2 text-sm font-bold"><Images class="h-4 w-4 text-primary" />Imágenes de la pieza {{ selectedTooth }}</h2>
+            <h2 class="flex items-center gap-2 text-sm font-bold"><Images class="h-4 w-4 text-primary" />{{ selectedTooth ? `Imágenes de la pieza ${selectedTooth}` : 'Imágenes clínicas del paciente' }}</h2>
             <p class="mt-1 text-xs text-[#64748B]">Radiografías y fotografías vinculadas.</p>
           </header>
           <div v-if="selectedDentalFiles.length" class="divide-y divide-[#E4E7EC]">
@@ -767,7 +784,7 @@ watch(
         <div class="inline-flex w-fit flex-wrap border border-[#9AAEAA] bg-white p-0.5">
           <button v-if="activeHistorySurface" type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'surface' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'surface'">
             {{ surfaceLabel(activeHistorySurface) }}</button
-          ><button type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'selected' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'selected'">Pieza {{ selectedTooth }}</button><button type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'all' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'all'">Todo el historial</button>
+          ><button v-if="selectedTooth" type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'selected' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'selected'">Pieza {{ selectedTooth }}</button><button type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'all' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'all'">Todo el historial</button>
         </div>
       </header>
       <div v-if="savedEntryNotice" class="flex items-start gap-2 border-b border-[#ABEFC6] bg-[#ECFDF3] px-4 py-3 text-xs text-[#027A48]" role="status">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, useForm } from '@inertiajs/vue3'
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
 import { statusLabel } from '@/lib/status'
 import { optimizeImageFile, optimizeImageFiles } from '@/lib/imageOptimizer'
@@ -59,6 +59,7 @@ interface PatientFile {
     tooth_number: number | null
     metadata?: { width?: number; height?: number; original_size_bytes?: number; optimized?: boolean } | null
     created_at: string
+    updated_at?: string
 }
 interface Consent { id: string; title: string; signed_by_name: string; signed_at: string }
 interface OdontogramEntry { id: string; tooth_number: number; surface: string; condition: string; lifecycle_state: string }
@@ -111,12 +112,30 @@ const props = defineProps<{
     summary: { balance_due: number; next_appointment: Appointment | null; active_treatment_plan: TreatmentPlan | null; latest_encounter: Encounter | null }
 }>()
 
+const page = usePage()
+const clinicCurrency = computed(() => ((page.props.clinic as { currency?: string } | null)?.currency) || 'DOP')
+
 const activeTab = ref<'summary' | 'history' | 'odontogram' | 'appointments' | 'treatments' | 'quotes' | 'payments' | 'files'>('summary')
 const fileFilter = ref<'all' | 'photo' | 'radiography' | 'document'>('all')
 const isDragging = ref(false)
 const optimizingFiles = ref(false)
-const selectedFiles = ref<File[]>([])
+interface StagedFileItem {
+    key: string
+    file: File
+    previewUrl: string | null
+}
+const selectedFiles = ref<StagedFileItem[]>([])
 const fileInputRef = ref<HTMLInputElement | null>(null)
+
+const editingFile = ref<PatientFile | null>(null)
+const editingFilePreview = ref<string | null>(null)
+const optimizingReplacement = ref(false)
+const editFileForm = useForm({
+    category: 'photo',
+    tooth_number: null as number | null,
+    notes: '',
+    file: null as File | null,
+})
 
 const fileForm = useForm({
     files: [] as File[],
@@ -182,7 +201,7 @@ const medicalAlerts = computed(() => [
 const latestVitals = computed(() => props.summary.latest_encounter?.vital_signs || null)
 
 function formatMoney(value: number | string | null) {
-    return new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'DOP' }).format(Number(value || 0))
+    return new Intl.NumberFormat('es-DO', { style: 'currency', currency: clinicCurrency.value }).format(Number(value || 0))
 }
 function formatDate(value: string | null, includeTime = false) {
     if (!value) return '—'
@@ -213,9 +232,42 @@ function categoryLabel(category: string) {
     return map[category] ?? category
 }
 
+function fileVersionParam(file: PatientFile) {
+    return encodeURIComponent(file.updated_at || file.created_at || '')
+}
+
 function handleFilesSelected(fileList: FileList | null) {
     if (!fileList || !fileList.length) return
-    selectedFiles.value = Array.from(fileList).slice(0, 20)
+    const existingKeys = new Set(selectedFiles.value.map((item) => item.key))
+    const next = [...selectedFiles.value]
+    for (const file of Array.from(fileList)) {
+        if (next.length >= 20) break
+        const key = `${file.name}-${file.size}-${file.lastModified}`
+        if (existingKeys.has(key)) continue
+        existingKeys.add(key)
+        next.push({
+            key,
+            file,
+            previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : null,
+        })
+    }
+    selectedFiles.value = next
+    if (fileInputRef.value) fileInputRef.value.value = ''
+}
+
+function removeSelectedFile(key: string) {
+    const idx = selectedFiles.value.findIndex((item) => item.key === key)
+    if (idx === -1) return
+    const [removed] = selectedFiles.value.splice(idx, 1)
+    if (removed?.previewUrl) URL.revokeObjectURL(removed.previewUrl)
+}
+
+function clearSelectedFiles() {
+    for (const item of selectedFiles.value) {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl)
+    }
+    selectedFiles.value = []
+    if (fileInputRef.value) fileInputRef.value.value = ''
 }
 
 function onDropFiles(event: DragEvent) {
@@ -227,7 +279,7 @@ async function uploadFiles() {
     if (!selectedFiles.value.length || fileForm.processing || optimizingFiles.value) return
     optimizingFiles.value = true
     try {
-        const optimized = await optimizeImageFiles(selectedFiles.value, {
+        const optimized = await optimizeImageFiles(selectedFiles.value.map((item) => item.file), {
             maxDimension: 1920,
             quality: 0.82,
         })
@@ -236,13 +288,65 @@ async function uploadFiles() {
             forceFormData: true,
             preserveScroll: true,
             onSuccess: () => {
-                selectedFiles.value = []
+                clearSelectedFiles()
                 fileForm.reset('files', 'notes', 'tooth_number')
-                if (fileInputRef.value) fileInputRef.value.value = ''
             },
         })
     } finally {
         optimizingFiles.value = false
+    }
+}
+
+function openEditFile(file: PatientFile) {
+    editingFile.value = file
+    editFileForm.category = file.category
+    editFileForm.tooth_number = file.tooth_number
+    editFileForm.notes = file.notes || ''
+    editFileForm.file = null
+    editFileForm.clearErrors()
+    if (editingFilePreview.value) {
+        URL.revokeObjectURL(editingFilePreview.value)
+        editingFilePreview.value = null
+    }
+}
+
+function closeEditFile() {
+    editingFile.value = null
+    editFileForm.reset()
+    editFileForm.clearErrors()
+    if (editingFilePreview.value) {
+        URL.revokeObjectURL(editingFilePreview.value)
+        editingFilePreview.value = null
+    }
+}
+
+function handleReplacementFile(event: Event) {
+    const input = event.target as HTMLInputElement
+    const file = input.files?.[0] ?? null
+    editFileForm.file = file
+    if (editingFilePreview.value) {
+        URL.revokeObjectURL(editingFilePreview.value)
+        editingFilePreview.value = null
+    }
+    if (file && file.type.startsWith('image/')) {
+        editingFilePreview.value = URL.createObjectURL(file)
+    }
+}
+
+async function submitEditFile() {
+    if (!editingFile.value || editFileForm.processing || optimizingReplacement.value) return
+    optimizingReplacement.value = true
+    try {
+        if (editFileForm.file) {
+            editFileForm.file = await optimizeImageFile(editFileForm.file, { maxDimension: 1920, quality: 0.82 })
+        }
+        editFileForm.post(appUrl(`/patient-files/${editingFile.value.id}`), {
+            forceFormData: true,
+            preserveScroll: true,
+            onSuccess: () => closeEditFile(),
+        })
+    } finally {
+        optimizingReplacement.value = false
     }
 }
 
@@ -293,6 +397,10 @@ function deleteFile(file: PatientFile) {
 }
 
 function onKeydown(event: KeyboardEvent) {
+    if (editingFile.value && event.key === 'Escape') {
+        closeEditFile()
+        return
+    }
     if (lightboxIndex.value === null) return
     if (event.key === 'Escape') closeLightbox()
     else if (event.key === 'ArrowRight') stepLightbox(1)
@@ -300,7 +408,11 @@ function onKeydown(event: KeyboardEvent) {
 }
 
 onMounted(() => window.addEventListener('keydown', onKeydown))
-onUnmounted(() => window.removeEventListener('keydown', onKeydown))
+onUnmounted(() => {
+    window.removeEventListener('keydown', onKeydown)
+    clearSelectedFiles()
+    if (editingFilePreview.value) URL.revokeObjectURL(editingFilePreview.value)
+})
 </script>
 
 <template>
@@ -387,7 +499,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                             </div>
                             <div v-if="imageFiles.length" class="mt-4 grid grid-cols-2 gap-2">
                                 <button v-for="img in imageFiles.slice(0, 4)" :key="img.id" type="button" class="group relative aspect-square overflow-hidden border border-[#D8E0DE] bg-[#F1F5F9]" @click="openLightboxById(img.id)">
-                                    <img :src="appUrl(`/patient-files/${img.id}/thumbnail`)" :alt="img.original_name" loading="lazy" class="h-full w-full object-cover transition group-hover:scale-105" />
+                                    <img :src="appUrl(`/patient-files/${img.id}/thumbnail?v=${fileVersionParam(img)}`)" :alt="img.original_name" loading="lazy" class="h-full w-full object-cover transition group-hover:scale-105" />
                                     <span class="absolute inset-x-0 bottom-0 truncate bg-black/55 px-2 py-1 text-[10px] font-medium text-white">{{ img.notes || categoryLabel(img.category) }}</span>
                                 </button>
                             </div>
@@ -470,17 +582,33 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                             />
                         </div>
 
-                        <div v-if="selectedFiles.length" class="flex flex-wrap items-center justify-between gap-3 border-t border-[#E4E7EC] pt-3">
-                            <div class="flex flex-wrap gap-1.5">
-                                <span v-for="f in selectedFiles" :key="f.name + f.size" class="inline-flex items-center gap-1 border border-[#D8E0DE] bg-[#F8FAFC] px-2 py-1 text-xs text-[#344054]">
-                                    {{ f.name }} <span class="text-[#667085]">({{ formatBytes(f.size) }})</span>
-                                </span>
+                        <div v-if="selectedFiles.length" class="space-y-3 border-t border-[#E4E7EC] pt-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <p class="text-xs font-semibold text-[#344054]">{{ selectedFiles.length }} archivo{{ selectedFiles.length > 1 ? 's' : '' }} listo{{ selectedFiles.length > 1 ? 's' : '' }} para subir (puedes quitar cualquiera antes de enviar):</p>
+                                <button type="button" class="text-xs font-semibold text-[#B42318] hover:underline" @click="clearSelectedFiles">Quitar todos</button>
                             </div>
-                            <button type="submit" :disabled="fileForm.processing || optimizingFiles" class="inline-flex h-10 shrink-0 items-center gap-2 bg-primary px-5 text-sm font-semibold text-white disabled:opacity-50">
-                                <LoaderCircle v-if="fileForm.processing || optimizingFiles" class="h-4 w-4 animate-spin" />
-                                <Upload v-else class="h-4 w-4" />
-                                {{ optimizingFiles ? 'Optimizando WebP…' : fileForm.processing ? 'Subiendo…' : `Subir ${selectedFiles.length} archivo${selectedFiles.length > 1 ? 's' : ''}` }}
-                            </button>
+                            <div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+                                <div v-for="item in selectedFiles" :key="item.key" class="relative overflow-hidden border border-[#D8E0DE] bg-[#F8FAFC]">
+                                    <button type="button" class="absolute right-1.5 top-1.5 z-10 grid h-7 w-7 place-items-center rounded-full bg-black/75 text-white hover:bg-[#B42318]" :aria-label="`Quitar ${item.file.name}`" @click="removeSelectedFile(item.key)">
+                                        <X class="h-3.5 w-3.5" />
+                                    </button>
+                                    <div class="aspect-[4/3] w-full bg-[#0F172A]/10">
+                                        <img v-if="item.previewUrl" :src="item.previewUrl" :alt="item.file.name" class="h-full w-full object-cover" />
+                                        <div v-else class="grid h-full w-full place-items-center text-[#52615E]"><FileText class="h-7 w-7" /></div>
+                                    </div>
+                                    <div class="p-2">
+                                        <p class="truncate text-[11px] font-semibold text-[#131B2E]" :title="item.file.name">{{ item.file.name }}</p>
+                                        <p class="text-[10px] text-[#667085]">{{ formatBytes(item.file.size) }}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="flex justify-end">
+                                <button type="submit" :disabled="fileForm.processing || optimizingFiles" class="inline-flex h-10 shrink-0 items-center gap-2 bg-primary px-5 text-sm font-semibold text-white disabled:opacity-50">
+                                    <LoaderCircle v-if="fileForm.processing || optimizingFiles" class="h-4 w-4 animate-spin" />
+                                    <Upload v-else class="h-4 w-4" />
+                                    {{ optimizingFiles ? 'Optimizando WebP…' : fileForm.processing ? 'Subiendo…' : `Subir ${selectedFiles.length} archivo${selectedFiles.length > 1 ? 's' : ''}` }}
+                                </button>
+                            </div>
                         </div>
                         <p v-if="fileForm.errors.files || fileForm.errors.file" class="text-xs font-semibold text-[#B42318]">{{ fileForm.errors.files || fileForm.errors.file }}</p>
                     </form>
@@ -496,7 +624,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                             <article v-for="file in filteredImageFiles" :key="file.id" class="group overflow-hidden border border-[#BDC9C6] bg-white">
                                 <button type="button" class="relative block aspect-[4/3] w-full overflow-hidden bg-[#0F172A]" @click="openLightboxById(file.id)">
-                                    <img :src="appUrl(`/patient-files/${file.id}/thumbnail`)" :alt="file.original_name" loading="lazy" class="h-full w-full object-cover transition duration-200 group-hover:scale-105" />
+                                    <img :src="appUrl(`/patient-files/${file.id}/thumbnail?v=${fileVersionParam(file)}`)" :alt="file.original_name" loading="lazy" class="h-full w-full object-cover transition duration-200 group-hover:scale-105" />
                                     <span class="absolute left-2 top-2 bg-black/65 px-2 py-0.5 text-[10px] font-bold uppercase text-white">{{ categoryLabel(file.category) }}</span>
                                     <span v-if="file.tooth_number" class="absolute right-2 top-2 bg-primary px-2 py-0.5 font-mono text-[10px] font-bold text-white">P{{ file.tooth_number }}</span>
                                 </button>
@@ -511,6 +639,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                                         <span class="text-[10px] text-[#667085]">{{ formatDate(file.created_at) }}</span>
                                         <div class="flex gap-1.5">
                                             <button type="button" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container hover:bg-primary-subtle" aria-label="Ver foto" @click="openLightboxById(file.id)"><Eye class="h-4 w-4" /></button>
+                                            <button type="button" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-[#344054] hover:bg-[#F1F5F9]" aria-label="Editar o reemplazar foto" @click="openEditFile(file)"><Pencil class="h-4 w-4" /></button>
                                             <a :href="appUrl(`/patient-files/${file.id}/download`)" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container hover:bg-primary-subtle" aria-label="Descargar"><Download class="h-4 w-4" /></a>
                                             <button type="button" class="grid h-9 w-9 place-items-center border border-[#F5A3A0] text-[#B42318] hover:bg-[#FFF1F0]" aria-label="Eliminar" @click="deleteFile(file)"><Trash2 class="h-4 w-4" /></button>
                                         </div>
@@ -532,6 +661,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                                 </div>
                                 <div class="flex shrink-0 gap-1">
                                     <a v-if="file.mime_type === 'application/pdf'" :href="appUrl(`/patient-files/${file.id}/view`)" target="_blank" rel="noopener" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container" aria-label="Ver archivo"><Eye class="h-4 w-4" /></a>
+                                    <button type="button" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-[#344054]" aria-label="Editar o reemplazar archivo" @click="openEditFile(file)"><Pencil class="h-4 w-4" /></button>
                                     <a :href="appUrl(`/patient-files/${file.id}/download`)" class="grid h-9 w-9 place-items-center border border-[#9AAEAA] text-primary-container" aria-label="Descargar archivo"><Download class="h-4 w-4" /></a>
                                     <button type="button" class="grid h-9 w-9 place-items-center border border-[#F5A3A0] text-[#B42318]" aria-label="Eliminar archivo" @click="deleteFile(file)"><Trash2 class="h-4 w-4" /></button>
                                 </div>
@@ -546,7 +676,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
         </div>
 
         <!-- Clinical Photo Lightbox Modal -->
-        <div v-if="currentLightboxFile" class="fixed inset-0 z-50 flex flex-col bg-black/90 text-white" @click.self="closeLightbox">
+        <div v-if="currentLightboxFile" role="dialog" aria-modal="true" aria-label="Visor de imagen clínica" class="fixed inset-0 z-50 flex flex-col bg-black/90 text-white" @click.self="closeLightbox">
             <header class="flex flex-wrap items-center justify-between gap-3 border-b border-white/15 px-4 py-3">
                 <div class="min-w-0">
                     <p class="truncate text-sm font-semibold">{{ currentLightboxFile.notes || currentLightboxFile.original_name }}</p>
@@ -555,7 +685,8 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
                         <span v-if="currentLightboxFile.metadata?.width"> · {{ currentLightboxFile.metadata.width }}×{{ currentLightboxFile.metadata.height }}px</span>
                     </p>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" class="grid h-9 w-9 place-items-center rounded border border-white/25 hover:bg-white/15" aria-label="Editar o reemplazar" @click="openEditFile(currentLightboxFile)"><Pencil class="h-4 w-4" /></button>
                     <button type="button" class="grid h-9 w-9 place-items-center rounded border border-white/25 hover:bg-white/15" aria-label="Rotar 90 grados" @click="lightboxRotation = (lightboxRotation + 90) % 360"><RotateCw class="h-4 w-4" /></button>
                     <button type="button" class="grid h-9 w-9 place-items-center rounded border border-white/25 hover:bg-white/15" aria-label="Alejar" @click="lightboxZoom = Math.max(1, Number((lightboxZoom - 0.5).toFixed(1)))"><ZoomOut class="h-4 w-4" /></button>
                     <button type="button" class="grid h-9 w-9 place-items-center rounded border border-white/25 hover:bg-white/15" aria-label="Acercar" @click="lightboxZoom = Math.min(2.5, Number((lightboxZoom + 0.5).toFixed(1)))"><ZoomIn class="h-4 w-4" /></button>
@@ -568,13 +699,71 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
             <div class="relative flex flex-1 items-center justify-center overflow-auto p-6">
                 <button v-if="imageFiles.length > 1" type="button" class="fixed left-4 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/60 text-white hover:bg-black/85" aria-label="Foto anterior" @click="stepLightbox(-1)"><ChevronLeft class="h-6 w-6" /></button>
                 <img
-                    :src="appUrl(`/patient-files/${currentLightboxFile.id}/view`)"
+                    :src="appUrl(`/patient-files/${currentLightboxFile.id}/view?v=${fileVersionParam(currentLightboxFile)}`)"
                     :alt="currentLightboxFile.original_name"
-                    class="max-h-[80vh] max-w-[90vw] object-contain transition-transform duration-200"
+                    class="max-h-[80dvh] max-w-[90vw] object-contain transition-transform duration-200"
                     :style="{ transform: `rotate(${lightboxRotation}deg) scale(${lightboxZoom})` }"
                 />
                 <button v-if="imageFiles.length > 1" type="button" class="fixed right-4 top-1/2 z-10 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/60 text-white hover:bg-black/85" aria-label="Foto siguiente" @click="stepLightbox(1)"><ChevronRight class="h-6 w-6" /></button>
             </div>
+        </div>
+
+        <!-- Edit / Replace File Modal -->
+        <div v-if="editingFile" role="dialog" aria-modal="true" aria-label="Editar o reemplazar archivo clínico" class="fixed inset-0 z-[60] grid place-items-center overflow-y-auto bg-[#0F172A]/60 p-4 backdrop-blur-xs" @click.self="closeEditFile">
+            <form class="w-full max-w-lg max-h-[90dvh] overflow-y-auto border border-[#BDC9C6] bg-white p-5 shadow-xl space-y-4" @submit.prevent="submitEditFile">
+                <div class="flex items-center justify-between border-b border-[#E4E7EC] pb-3">
+                    <div>
+                        <h3 class="text-base font-bold text-[#131B2E]">Editar o reemplazar archivo</h3>
+                        <p class="text-xs text-[#667085] truncate">{{ editingFile.original_name }}</p>
+                    </div>
+                    <button type="button" class="grid h-8 w-8 place-items-center border border-[#D8E0DE] text-[#52615E] hover:bg-[#F1F5F9]" aria-label="Cerrar" @click="closeEditFile"><X class="h-4 w-4" /></button>
+                </div>
+
+                <div v-if="editingFile.mime_type.startsWith('image/') || editingFilePreview" class="overflow-hidden border border-[#D8E0DE] bg-[#0F172A]">
+                    <img :src="editingFilePreview || appUrl(`/patient-files/${editingFile.id}/thumbnail?v=${fileVersionParam(editingFile)}`)" :alt="editingFile.original_name" class="mx-auto max-h-48 object-contain" />
+                </div>
+
+                <div class="grid gap-3 sm:grid-cols-2">
+                    <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653]">
+                        Categoría
+                        <select v-model="editFileForm.category" class="h-10 border border-[#BDC9C6] px-3 text-sm font-normal text-[#131B2E]">
+                            <option value="photo">Fotografía clínica</option>
+                            <option value="radiography">Radiografía</option>
+                            <option value="document">Documento</option>
+                            <option value="lab_result">Laboratorio</option>
+                            <option value="consent">Consentimiento</option>
+                        </select>
+                    </label>
+                    <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653]">
+                        Pieza dental (opcional)
+                        <select v-model="editFileForm.tooth_number" class="h-10 border border-[#BDC9C6] px-3 text-sm font-normal text-[#131B2E]">
+                            <option :value="null">Sin pieza específica</option>
+                            <option v-for="tooth in teeth" :key="tooth" :value="tooth">Pieza {{ tooth }}</option>
+                        </select>
+                    </label>
+                </div>
+
+                <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653]">
+                    Nota / descripción
+                    <input v-model="editFileForm.notes" type="text" maxlength="500" placeholder="Descripción clínica de la foto o documento" class="h-10 border border-[#BDC9C6] px-3 text-sm font-normal text-[#131B2E]" />
+                </label>
+
+                <label class="flex flex-col gap-1 text-xs font-semibold text-[#455653]">
+                    Reemplazar foto o archivo (opcional)
+                    <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf,.dcm" class="border border-[#BDC9C6] bg-[#F8FAFC] p-2 text-xs font-normal text-[#344054] file:mr-3 file:border-0 file:bg-primary file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white" @change="handleReplacementFile" />
+                    <span class="text-[11px] font-normal text-[#667085]">Si seleccionas un nuevo archivo, reemplazará al anterior optimizándolo a WebP automáticamente.</span>
+                </label>
+
+                <p v-if="editFileForm.errors.file || editFileForm.errors.category" class="text-xs font-semibold text-[#B42318]">{{ editFileForm.errors.file || editFileForm.errors.category }}</p>
+
+                <div class="flex flex-col-reverse gap-2 border-t border-[#E4E7EC] pt-3 sm:flex-row sm:justify-end">
+                    <button type="button" class="inline-flex h-10 items-center justify-center border border-[#9AAEAA] bg-white px-4 text-sm font-semibold text-[#344054]" @click="closeEditFile">Cancelar</button>
+                    <button type="submit" :disabled="editFileForm.processing || optimizingReplacement" class="inline-flex h-10 items-center justify-center gap-2 bg-primary px-5 text-sm font-semibold text-white disabled:opacity-50">
+                        <LoaderCircle v-if="editFileForm.processing || optimizingReplacement" class="h-4 w-4 animate-spin" />
+                        {{ optimizingReplacement ? 'Optimizando…' : editFileForm.processing ? 'Guardando…' : 'Guardar cambios' }}
+                    </button>
+                </div>
+            </form>
         </div>
     </ClinicLayout>
 </template>

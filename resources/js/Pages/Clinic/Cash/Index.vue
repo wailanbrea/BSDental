@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, useForm } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
@@ -160,11 +161,7 @@ function movementMethodLabel(method: string) {
 }
 
 function formatMoney(amount: number) {
-    return new Intl.NumberFormat('es-DO', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-    }).format(amount)
+    return formatClinicMoney(amount)
 }
 </script>
 
@@ -401,7 +398,7 @@ function formatMoney(amount: number) {
             </div>
 
             <!-- MODAL: Open Session -->
-            <div v-if="isOpenModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div v-if="isOpenModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center overflow-y-auto p-4 z-50">
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex justify-between items-center pb-2 border-b border-[#E2E8F0]">
                         <h3 class="font-section-title text-[#131B2E] flex items-center gap-2">
@@ -455,7 +452,7 @@ function formatMoney(amount: number) {
             </div>
 
             <!-- MODAL: Close Session (Blind Count) -->
-            <div v-if="isCloseModal && selectedSessionToClose" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div v-if="isCloseModal && selectedSessionToClose" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center overflow-y-auto p-4 z-50">
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex justify-between items-center pb-2 border-b border-[#E2E8F0]">
                         <h3 class="font-section-title text-[#131B2E] flex items-center gap-2">
@@ -513,7 +510,7 @@ function formatMoney(amount: number) {
             </div>
 
             <!-- MODAL: Manual Movement -->
-            <div v-if="isMovementModal && focusedSession" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div v-if="isMovementModal && focusedSession" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center overflow-y-auto p-4 z-50">
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex justify-between items-center pb-2 border-b border-[#E2E8F0]">
                         <h3 class="font-section-title text-[#131B2E] flex items-center gap-2">
@@ -596,7 +593,7 @@ function formatMoney(amount: number) {
             </div>
 
             <!-- MODAL: Reopen Session (FIN-01) -->
-            <div v-if="isReopenModal && selectedSessionToReopen" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+            <div v-if="isReopenModal && selectedSessionToReopen" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center overflow-y-auto p-4 z-50">
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex justify-between items-center pb-2 border-b border-[#E2E8F0]">
                         <h3 class="font-section-title text-[#131B2E] flex items-center gap-2">

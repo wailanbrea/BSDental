@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
@@ -114,11 +115,7 @@ const lowStockCount = computed(() => {
 })
 
 function formatMoney(amount: number) {
-    return new Intl.NumberFormat('es-DO', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-    }).format(amount)
+    return formatClinicMoney(amount)
 }
 
 function movementLabel(type: string) {

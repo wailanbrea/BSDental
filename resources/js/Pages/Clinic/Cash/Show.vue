@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
@@ -71,11 +72,7 @@ const filteredMovements = computed(() => {
 })
 
 function formatMoney(amount: number) {
-    return new Intl.NumberFormat('es-DO', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-    }).format(amount)
+    return formatClinicMoney(amount)
 }
 
 function methodLabel(method: string) {
@@ -307,7 +304,7 @@ function triggerPrint() {
             </div>
 
             <!-- MODAL: Reopen Session -->
-            <div v-if="isReopenModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 print:hidden">
+            <div v-if="isReopenModal" role="dialog" aria-modal="true" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center overflow-y-auto p-4 z-50 print:hidden">
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex justify-between items-center pb-2 border-b border-[#E2E8F0]">
                         <h3 class="font-section-title text-[#131B2E] flex items-center gap-2">

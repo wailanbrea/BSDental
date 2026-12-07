@@ -184,7 +184,7 @@ function deleteRoom(room: Room) {
             </div>
 
             <!-- Branch Creation Modal -->
-            <div v-if="isCreatingBranch" class="fixed inset-0 z-50 grid place-items-center bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="isCreatingBranch = false">
+            <div v-if="isCreatingBranch" role="dialog" aria-modal="true" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="isCreatingBranch = false">
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
@@ -234,7 +234,7 @@ function deleteRoom(room: Room) {
             </div>
 
             <!-- Room Creation Modal -->
-            <div v-if="selectedBranchForRoom" class="fixed inset-0 z-50 grid place-items-center bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="selectedBranchForRoom = null">
+            <div v-if="selectedBranchForRoom" role="dialog" aria-modal="true" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="selectedBranchForRoom = null">
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">

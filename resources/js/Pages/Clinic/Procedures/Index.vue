@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, useForm } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
@@ -39,11 +40,7 @@ const form = useForm({
 })
 
 function formatMoney(amount: number) {
-    return new Intl.NumberFormat('es-DO', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-    }).format(amount)
+    return formatClinicMoney(amount)
 }
 
 function submitProcedure() {
@@ -126,7 +123,7 @@ function submitProcedure() {
             </div>
 
             <!-- Modal for New Procedure -->
-            <div v-if="isCreateModal" class="fixed inset-0 z-50 grid place-items-center bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="isCreateModal = false">
+            <div v-if="isCreateModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="isCreateModal = false">
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">

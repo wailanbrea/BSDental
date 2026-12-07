@@ -97,7 +97,30 @@ test('patient intake saves all clinical fields and optimizes multi-photo uploads
     $thumbResp->assertOk();
     expect($thumbResp->headers->get('Cache-Control'))->toContain('max-age=86400');
 
+    // Edit metadata and replace image file
+    $oldStoredPath = $first->stored_path;
+    $replacementPhoto = UploadedFile::fake()->image('intraoral-replaced.jpg', 1600, 1200);
+    $this->actingAs($user, 'web')
+        ->withCookie('bsdental_tenant', $tenant->id)
+        ->post("https://bsdental.bsolutions.dev/patient-files/{$first->id}", [
+            'category' => 'radiography',
+            'tooth_number' => 12,
+            'notes' => 'Foto corregida pieza 12',
+            'file' => $replacementPhoto,
+        ])
+        ->assertRedirect();
+
+    $tenant->makeCurrent();
+    $first->refresh();
+    expect($first->category)->toBe('radiography')
+        ->and($first->tooth_number)->toBe(12)
+        ->and($first->notes)->toBe('Foto corregida pieza 12')
+        ->and($first->stored_path)->not->toBe($oldStoredPath)
+        ->and(Storage::disk('local')->exists($oldStoredPath))->toBeFalse();
+
     foreach ($files as $f) {
+        $tenant->makeCurrent();
+        $f->refresh();
         $this->actingAs($user, 'web')
             ->withCookie('bsdental_tenant', $tenant->id)
             ->delete("https://bsdental.bsolutions.dev/patient-files/{$f->id}")

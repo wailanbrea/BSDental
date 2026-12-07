@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, Link, usePage } from '@inertiajs/vue3'
 import { ArrowLeft, Link2, Printer } from 'lucide-vue-next'
@@ -73,11 +74,7 @@ const canAllocateCredit = Boolean(
 )
 
 function formatMoney(amount: number) {
-    return new Intl.NumberFormat('es-DO', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-    }).format(amount)
+    return formatClinicMoney(amount)
 }
 
 function triggerPrint() {

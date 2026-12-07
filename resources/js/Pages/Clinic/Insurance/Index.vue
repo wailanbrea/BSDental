@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { appUrl } from '@/lib/url'
 import { Head, router, useForm } from '@inertiajs/vue3'
@@ -18,7 +19,7 @@ const editingId = ref<string | null>(null)
 const providerForm = useForm({ name: '', code: '' })
 const form = useForm({ category_id: props.categories[0]?.id || '', code: '', name: '', description: '', price: 0, estimated_minutes: 30, tax_rate: 0, requires_lab: false, coverages: [] as Coverage[] })
 const procedures = computed(() => props.categories.flatMap((category) => category.procedures.map((procedure) => ({ ...procedure, category_id: category.id, category_name: category.name }))).filter((procedure) => `${procedure.name} ${procedure.code || ''} ${procedure.category_name}`.toLowerCase().includes(search.value.toLowerCase())))
-const money = (value: number) => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'USD' }).format(value)
+const money = (value: number) => formatClinicMoney(value)
 const coverageFor = (procedure: Procedure, providerId: string) => procedure.coverages.find((item) => item.insurance_provider_id === providerId)
 function blankCoverages(source: Coverage[] = []) { return props.providers.map((provider) => { const current = source.find((item) => item.insurance_provider_id === provider.id); return { insurance_provider_id: provider.id, coverage_percentage: current?.coverage_percentage || 0, coverage_limit: current?.coverage_limit ?? null } }) }
 function openCreate() { editingId.value = null; form.reset(); form.category_id = props.categories[0]?.id || ''; form.coverages = blankCoverages(); modalOpen.value = true }

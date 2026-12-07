@@ -172,6 +172,7 @@ const submit = () => {
                                 <input
                                     v-model="form.owner_password"
                                     type="password"
+                                    autocomplete="new-password"
                                     required
                                     placeholder="••••••••"
                                     class="w-full px-3 py-2 text-xs bg-slate-950 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-hidden focus:ring-1 focus:ring-teal-500"

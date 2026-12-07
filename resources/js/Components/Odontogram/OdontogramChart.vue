@@ -56,7 +56,7 @@ interface SurfacePatch {
 const props = defineProps<{
   matrix: Record<number, ToothData>
   dentition: 'permanent' | 'primary'
-  selectedTooth?: number
+  selectedTooth?: number | null
   selectedTeeth?: number[]
   selectedSurfaces?: SurfaceKey[]
   selectedSurfacesByTooth?: Partial<Record<number, SurfaceKey[]>>

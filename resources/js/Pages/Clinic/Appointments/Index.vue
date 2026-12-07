@@ -217,7 +217,7 @@ function historyFor(appointmentId: string) { return props.appointmentHistory.fil
             </section>
         </div>
 
-        <div v-if="isCreatingModal" class="fixed inset-0 z-50 grid place-items-center bg-[#0F172A]/35 p-4 backdrop-blur-sm" @click.self="isCreatingModal = false">
+        <div v-if="isCreatingModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0F172A]/35 p-4 backdrop-blur-sm" @click.self="isCreatingModal = false">
 <form class="w-full max-w-2xl rounded-lg border border-[#BDC9C6] bg-white shadow-2xl" @submit.prevent="submitAppointment">
 <header class="flex items-center justify-between border-b border-[#D8E0DE] px-5 py-4"><div><h2 class="font-bold text-[#131B2E]">Nueva cita</h2><p class="text-xs text-[#64748B]">Reserva rápida de agenda clínica</p></div><button type="button" @click="isCreatingModal = false"><X class="h-5 w-5" /></button></header><div class="grid gap-4 p-5 md:grid-cols-2">
             <label class="md:col-span-2"><span class="mb-1 block text-xs font-semibold text-[#455653]">Paciente</span><select v-model="newAppointmentForm.patient_id" required class="h-10 w-full border border-[#BDC9C6] bg-white px-3 text-sm"><option value="" disabled>Selecciona un paciente</option><option v-for="patient in patients" :key="patient.id" :value="patient.id">{{ patient.last_name }}, {{ patient.first_name }} · {{ patient.record_number }}</option></select></label>
@@ -233,7 +233,7 @@ function historyFor(appointmentId: string) { return props.appointmentHistory.fil
 </form>
 </div>
 
-        <div v-if="isBlockModal" class="fixed inset-0 z-50 grid place-items-center bg-[#0F172A]/35 p-4" @click.self="isBlockModal = false">
+        <div v-if="isBlockModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0F172A]/35 p-4" @click.self="isBlockModal = false">
 <form class="w-full max-w-xl rounded-lg bg-white shadow-2xl" @submit.prevent="submitBlock">
 <header class="flex items-center justify-between border-b border-[#D8E0DE] px-5 py-4"><div><h2 class="font-bold text-[#131B2E]">Bloquear horario</h2><p class="text-xs text-[#64748B]">Reserva un espacio para reunión, mantenimiento o indisponibilidad.</p></div><button type="button" @click="isBlockModal = false"><X class="h-5 w-5" /></button></header><div class="grid gap-4 p-5 md:grid-cols-2">
             <label class="md:col-span-2"><span class="mb-1 block text-xs font-semibold text-[#455653]">Título</span><input v-model="blockForm.title" required class="h-10 w-full border border-[#BDC9C6] px-3 text-sm" placeholder="Motivo del bloqueo" /></label>
@@ -247,7 +247,7 @@ function historyFor(appointmentId: string) { return props.appointmentHistory.fil
 </form>
 </div>
 
-        <div v-if="selectedAppointment" class="fixed inset-0 z-50 flex justify-end bg-[#0F172A]/35 backdrop-blur-sm" @click.self="selectedAppointment = null">
+        <div v-if="selectedAppointment" role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex justify-end overflow-y-auto bg-[#0F172A]/35 backdrop-blur-sm" @click.self="selectedAppointment = null">
 <aside class="h-full w-full max-w-xl overflow-y-auto border-l border-[#BDC9C6] bg-white shadow-2xl">
             <header class="flex items-start justify-between border-b border-[#D8E0DE] px-6 py-5"><div><p class="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#64748B]">Detalle de cita</p><h2 class="mt-1 text-xl font-bold text-[#131B2E]">{{ selectedAppointment.patient.full_name }}</h2><p class="mt-1 font-mono text-xs text-[#64748B]">Historia clínica {{ selectedAppointment.patient.record_number }}</p></div><button type="button" class="grid h-9 w-9 place-items-center rounded-full hover:bg-[#EDF5F3]" @click="selectedAppointment = null"><X class="h-5 w-5" /></button></header>
             <div class="space-y-5 p-6">

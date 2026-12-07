@@ -79,11 +79,12 @@ class HandleInertiaRequests extends Middleware
                 $tenant = $context->requireCurrent();
 
                 return Cache::remember("inertia:clinic:{$tenant->id}", 60, function () use ($tenant): array {
-                    $profile = ClinicProfile::query()->first(['clinic_name', 'trade_name']);
+                    $profile = ClinicProfile::query()->first(['clinic_name', 'trade_name', 'currency']);
 
                     return [
                         'name' => $profile !== null ? $profile->clinic_name : $tenant->name,
                         'trade_name' => $profile?->trade_name,
+                        'currency' => $tenant->settings['currency'] ?? $profile?->currency ?? 'DOP',
                         'theme' => \App\Core\Support\ClinicTheme::normalize($tenant->settings['theme'] ?? null),
                     ];
                 });

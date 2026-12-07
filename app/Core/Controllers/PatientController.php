@@ -527,6 +527,70 @@ class PatientController extends Controller
         return $this->serveFile($id, 'attachment', false);
     }
 
+    /** Update clinical file metadata and/or replace the underlying file. */
+    public function updateFile(Request $request, string $id): RedirectResponse
+    {
+        $patientFile = PatientFile::findOrFail($id);
+        $isProfilePhoto = $request->input('category', $patientFile->category) === 'profile_photo';
+
+        $validated = $request->validate([
+            'file' => $isProfilePhoto
+                ? ['nullable', 'file', 'mimetypes:image/jpeg,image/png,image/webp', 'max:5120']
+                : ['nullable', 'file', 'max:20480'],
+            'category' => ['required', 'string', 'in:radiography,lab_result,document,consent,photo,profile_photo'],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'tooth_number' => ['nullable', 'integer', Rule::in($this->validFdiToothNumbers())],
+        ]);
+
+        $updates = [
+            'category' => $validated['category'],
+            'notes' => $validated['notes'] ?? null,
+            'tooth_number' => $validated['tooth_number'] ?? null,
+        ];
+
+        if ($request->hasFile('file')) {
+            $replacement = $request->file('file');
+            $stored = $this->uploadService->store(
+                $replacement,
+                $validated['category'],
+                $isProfilePhoto ? 5 * 1024 * 1024 : null,
+            );
+
+            $tenant = $this->tenantContext->requireCurrent();
+            $expectedPrefix = "tenants/{$tenant->id}/uploads/";
+            $disk = Storage::disk('local');
+
+            if (str_starts_with($patientFile->stored_path, $expectedPrefix) && $disk->exists($patientFile->stored_path)) {
+                $disk->delete($patientFile->stored_path);
+            }
+            $oldThumb = is_array($patientFile->metadata) ? ($patientFile->metadata['thumbnail_path'] ?? null) : null;
+            if (is_string($oldThumb) && str_starts_with($oldThumb, $expectedPrefix) && $disk->exists($oldThumb)) {
+                $disk->delete($oldThumb);
+            }
+
+            $updates = array_merge($updates, [
+                'filename' => $stored['filename'],
+                'original_name' => $stored['original_name'],
+                'mime_type' => $stored['mime_type'],
+                'size_bytes' => $stored['size_bytes'],
+                'stored_path' => $stored['stored_path'],
+                'metadata' => $stored['metadata'] ?? null,
+            ]);
+        }
+
+        $patientFile->update($updates);
+
+        $this->auditLogger->logTenant('patient.file_updated', 'PatientFile', $patientFile->id, [
+            'patient_id' => $patientFile->patient_id,
+            'category' => $patientFile->category,
+            'replaced_file' => $request->hasFile('file'),
+        ]);
+
+        return redirect()->back()->with('success', $request->hasFile('file')
+            ? 'Foto/archivo reemplazado y actualizado con éxito.'
+            : 'Datos del archivo actualizados.');
+    }
+
     /** Delete a clinical file from patient record and tenant storage. */
     public function destroyFile(string $id): RedirectResponse
     {

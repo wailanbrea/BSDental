@@ -70,6 +70,12 @@ class ClinicSettingsController extends Controller
         $tenant->name = $validated['name'];
         $tenant->settings = $settings;
         $tenant->save();
+
+        \App\Platform\Tenancy\Models\ClinicProfile::query()->update([
+            'currency' => $validated['currency'],
+            'timezone' => $validated['timezone'],
+        ]);
+
         Cache::forget("inertia:clinic:{$tenant->id}");
 
         $this->auditLogger->logTenant('clinic_settings.updated', 'Tenant', $tenant->id, [

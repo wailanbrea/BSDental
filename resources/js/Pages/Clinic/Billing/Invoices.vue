@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { appUrl } from '@/lib/url'
 import { Head, Link, router } from '@inertiajs/vue3'
@@ -61,7 +62,7 @@ function updateClaims(claimStatus: 'pending' | 'submitted' | 'paid') {
     },
   })
 }
-function money(value: number) { return new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'USD' }).format(value) }
+function money(value: number) { return formatClinicMoney(value) }
 function date(value: string) { return new Intl.DateTimeFormat('es-DO', { dateStyle: 'medium' }).format(new Date(value)) }
 function claimDate(invoice: Invoice) { return invoice.insurance_paid_at || invoice.insurance_submitted_at }
 function statusLabel(status: string) { return ({ pending: 'Pendiente', partially_paid: 'Pago parcial', paid: 'Pagada', cancelled: 'Cancelada' } as Record<string, string>)[status] || status }

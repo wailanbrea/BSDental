@@ -19,22 +19,28 @@ interface Measurement {
 interface Exam { id: string; status: string; recorded_at: string; measurements: Measurement[] }
 type SiteKey = 'mb' | 'b' | 'db' | 'ml' | 'l' | 'dl'
 
-const props = defineProps<{ patientId: string; selectedTooth: number; exam: Exam | null }>()
+const props = defineProps<{ patientId: string; selectedTooth: number | null; exam: Exam | null }>()
 const sites: Array<{ value: SiteKey; label: string }> = [
     { value: 'mb', label: 'Mesiovestibular' }, { value: 'b', label: 'Vestibular' }, { value: 'db', label: 'Distovestibular' },
     { value: 'ml', label: 'Mesiolingual' }, { value: 'l', label: 'Lingual / palatino' }, { value: 'dl', label: 'Distolingual' },
 ]
 
-function emptyMeasurements(): Measurement[] {
-    return sites.map(({ value }) => ({ tooth_number: props.selectedTooth, site: value, probing_depth: null, recession: null, bleeding: false, plaque: false, suppuration: false, mobility: null, furcation: null, is_implant: false }))
+function emptyMeasurements(tooth: number | null = props.selectedTooth): Measurement[] {
+    return sites.map(({ value }) => ({ tooth_number: tooth ?? 0, site: value, probing_depth: null, recession: null, bleeding: false, plaque: false, suppuration: false, mobility: null, furcation: null, is_implant: false }))
 }
 
-const form = useForm({ tooth_number: props.selectedTooth, measurements: emptyMeasurements() })
-const savedMeasurementCount = computed(() => props.exam?.measurements.filter((item) => item.tooth_number === props.selectedTooth).length ?? 0)
+const form = useForm({ tooth_number: props.selectedTooth ?? 0, measurements: emptyMeasurements() })
+const savedMeasurementCount = computed(() => (props.selectedTooth ? (props.exam?.measurements.filter((item) => item.tooth_number === props.selectedTooth).length ?? 0) : 0))
 
-function loadTooth(tooth: number) {
+function loadTooth(tooth: number | null) {
+    if (!tooth) {
+        form.tooth_number = 0
+        form.measurements = emptyMeasurements(null)
+        form.clearErrors()
+        return
+    }
     form.tooth_number = tooth
-    form.measurements = emptyMeasurements().map((blank) => {
+    form.measurements = emptyMeasurements(tooth).map((blank) => {
         const saved = props.exam?.measurements.find((item) => item.tooth_number === tooth && item.site === blank.site)
         return saved ? { ...blank, ...saved } : blank
     })
@@ -47,15 +53,17 @@ function clearMeasurements() {
 }
 
 watch(() => [props.selectedTooth, props.exam] as const, () => loadTooth(props.selectedTooth), { immediate: true })
-function submit() { form.post(appUrl(`/patients/${props.patientId}/odontogram/periodontal-measurements`), { preserveScroll: true }) }
+function submit() { if (!props.selectedTooth) return; form.post(appUrl(`/patients/${props.patientId}/odontogram/periodontal-measurements`), { preserveScroll: true }) }
 </script>
 
 <template>
     <section class="min-w-0 overflow-hidden border border-[#D8E0DE] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)]">
         <header class="flex flex-wrap items-center justify-between gap-3 border-b border-[#D8E0DE] bg-[#F7FAF9] px-4 py-3">
-            <div><h2 class="flex items-center gap-2 text-sm font-bold"><Activity class="h-4 w-4 text-primary" />Periodontograma · pieza {{ selectedTooth }}</h2><p class="mt-0.5 text-xs text-[#64748B]">Sondaje de seis sitios. BOP = sangrado al sondaje.</p></div>
-            <div class="flex flex-wrap items-center gap-2"><button type="button" class="inline-flex h-8 items-center gap-1.5 border border-[#D0D5DD] bg-white px-3 text-[11px] font-bold text-[#667085] hover:bg-[#F2F4F7]" @click="clearMeasurements"><Eraser class="h-3.5 w-3.5" />Limpiar</button><span class="border border-primary-border bg-primary-subtle px-2 py-1 text-[10px] font-bold uppercase text-primary-container">{{ savedMeasurementCount ? `${savedMeasurementCount} mediciones guardadas` : 'Sin mediciones guardadas' }}</span></div>
+            <div><h2 class="flex items-center gap-2 text-sm font-bold"><Activity class="h-4 w-4 text-primary" />Periodontograma{{ selectedTooth ? ` · pieza ${selectedTooth}` : '' }}</h2><p class="mt-0.5 text-xs text-[#64748B]">Sondaje de seis sitios. BOP = sangrado al sondaje.</p></div>
+            <div v-if="selectedTooth" class="flex flex-wrap items-center gap-2"><button type="button" class="inline-flex h-8 items-center gap-1.5 border border-[#D0D5DD] bg-white px-3 text-[11px] font-bold text-[#667085] hover:bg-[#F2F4F7]" @click="clearMeasurements"><Eraser class="h-3.5 w-3.5" />Limpiar</button><span class="border border-primary-border bg-primary-subtle px-2 py-1 text-[10px] font-bold uppercase text-primary-container">{{ savedMeasurementCount ? `${savedMeasurementCount} mediciones guardadas` : 'Sin mediciones guardadas' }}</span></div>
         </header>
+        <div v-if="!selectedTooth" class="p-6 text-center text-xs text-[#64748B]">Selecciona una pieza en el odontograma para ver o registrar sus mediciones periodontales.</div>
+        <template v-else>
         <div class="grid gap-3 border-b border-[#D8E0DE] bg-[#FFFCF5] px-4 py-3 text-[11px] text-[#52615E] lg:grid-cols-[1.4fr_1fr]">
             <p class="flex gap-2"><Info class="mt-0.5 h-4 w-4 shrink-0 text-[#B54708]" /><span><strong class="text-[#344054]">Cómo leerlo:</strong> el sondaje mide la profundidad entre encía y diente; 1-3 mm suele ser compatible con salud. Un valor de 4 mm o más, especialmente con BOP, placa o supuración, requiere valoración profesional.</span></p>
             <p><strong class="text-[#344054]">Escalas:</strong> recesión = encía desplazada en mm; movilidad 0-3; furca 0-3. Al seleccionar una pieza, sus mediciones guardadas se cargan automáticamente.</p>
@@ -69,5 +77,6 @@ function submit() { form.post(appUrl(`/patients/${props.patientId}/odontogram/pe
             </div>
             <div class="flex flex-col items-stretch gap-3 border-t border-[#D8E0DE] p-3 sm:flex-row sm:items-center sm:justify-between"><p class="text-[11px] text-[#64748B]">Valores 4 mm o mayores requieren evaluación periodontal.</p><button type="submit" :disabled="form.processing" class="inline-flex h-9 items-center justify-center gap-2 bg-primary px-4 text-xs font-bold text-white disabled:opacity-60"><Save class="h-3.5 w-3.5" />Guardar sondaje</button></div>
         </form>
+        </template>
     </section>
 </template>

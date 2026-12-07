@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import { computed } from 'vue'
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
@@ -29,7 +30,7 @@ const patientResponsibility = computed(() => props.quote.items.reduce((total, it
 const approveForm = useForm({ approved_by_name: props.quote.patient?.full_name || '' })
 const rejectForm = useForm({})
 const conversionForm = useForm({ first_name: props.quote.prospect_first_name || '', last_name: props.quote.prospect_last_name || '', phone: props.quote.prospect_phone || '', email: props.quote.prospect_email || '', identification_type: '', identification_number: '' })
-const money = (value: number) => new Intl.NumberFormat('es-DO', { style: 'currency', currency: 'USD' }).format(value || 0)
+const money = (value: number) => formatClinicMoney(value || 0)
 const date = (value: string | null) => value ? new Intl.DateTimeFormat('es-DO', { dateStyle: 'medium' }).format(new Date(value)) : 'No definido'
 const statusLabel = (status: QuoteDetails['status']) => ({ draft: 'Borrador', presented: 'Presentado', approved: 'Aprobado', partially_approved: 'Aprobación parcial', rejected: 'Rechazado', converted: 'Convertido a plan' })[status]
 const statusClass = (status: QuoteDetails['status']) => status === 'converted' || status === 'approved' ? 'bg-primary-selected text-primary-container border-primary-border' : status === 'rejected' ? 'bg-red-50 text-red-700 border-red-200' : 'bg-amber-50 text-amber-800 border-amber-200'

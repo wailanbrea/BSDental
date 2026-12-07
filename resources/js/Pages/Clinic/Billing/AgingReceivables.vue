@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, Link } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
@@ -46,11 +47,7 @@ defineProps<{
 const activeBucketKey = ref<'current_30' | 'aging_31_60' | 'aging_61_90' | 'over_90'>('over_90')
 
 function formatMoney(amount: number) {
-    return new Intl.NumberFormat('es-DO', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-    }).format(amount)
+    return formatClinicMoney(amount)
 }
 
 function triggerPrint() {

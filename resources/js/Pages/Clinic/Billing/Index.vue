@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { formatClinicMoney } from '@/lib/currency'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import { Head, Link, useForm, usePage } from '@inertiajs/vue3'
 import { appUrl } from '@/lib/url'
@@ -103,11 +104,7 @@ const paymentTotal = computed(() => paymentForm.splits.reduce((total, split) => 
 const paymentIncludesCash = computed(() => paymentForm.splits.some((split) => split.method === 'cash'))
 
 function formatMoney(amount: number) {
-    return new Intl.NumberFormat('es-DO', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: 2,
-    }).format(amount)
+    return formatClinicMoney(amount)
 }
 
 function addPaymentSplit() {
@@ -387,7 +384,7 @@ function submitCharge() {
             </div>
 
             <!-- Allocation Modal -->
-            <div v-if="allocationPayment" class="fixed inset-0 z-50 grid place-items-center bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="allocationPayment = null">
+            <div v-if="allocationPayment" role="dialog" aria-modal="true" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="allocationPayment = null">
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div>
@@ -436,7 +433,7 @@ function submitCharge() {
             </div>
 
             <!-- Refund Modal -->
-            <div v-if="refundPayment" class="fixed inset-0 z-50 grid place-items-center bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="refundPayment = null">
+            <div v-if="refundPayment" role="dialog" aria-modal="true" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="refundPayment = null">
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div>
@@ -483,7 +480,7 @@ function submitCharge() {
             </div>
 
             <!-- Payment Modal -->
-            <div v-if="isPaymentModal" class="fixed inset-0 z-50 grid place-items-center bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="isPaymentModal = false">
+            <div v-if="isPaymentModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="isPaymentModal = false">
                 <div class="w-full max-w-lg bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">
@@ -558,7 +555,7 @@ function submitCharge() {
             </div>
 
             <!-- Charge Modal -->
-            <div v-if="isChargeModal" class="fixed inset-0 z-50 grid place-items-center bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="isChargeModal = false">
+            <div v-if="isChargeModal" role="dialog" aria-modal="true" class="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-[#0F172A]/40 p-4 backdrop-blur-xs" @click.self="isChargeModal = false">
                 <div class="w-full max-w-md bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl p-6 space-y-4">
                     <div class="flex items-center justify-between pb-3 border-b border-[#E2E8F0]">
                         <div class="flex items-center gap-2">

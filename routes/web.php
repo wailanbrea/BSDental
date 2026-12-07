@@ -138,6 +138,7 @@ Route::group([], function () {
             Route::get('/patient-files/{id}/view', [PatientController::class, 'viewFile'])->middleware('permission:patients.view')->name('clinic.patient_files.view');
             Route::get('/patient-files/{id}/thumbnail', [PatientController::class, 'thumbnailFile'])->middleware('permission:patients.view')->name('clinic.patient_files.thumbnail');
             Route::get('/patient-files/{id}/download', [PatientController::class, 'downloadFile'])->middleware('permission:patients.view')->name('clinic.patient_files.download');
+            Route::post('/patient-files/{id}', [PatientController::class, 'updateFile'])->middleware('permission:patients.update')->name('clinic.patient_files.update');
             Route::delete('/patient-files/{id}', [PatientController::class, 'destroyFile'])->middleware('permission:patients.update')->name('clinic.patient_files.destroy');
             Route::delete('/patients/{id}', [PatientController::class, 'destroy'])->middleware('permission:patients.delete')->name('clinic.patients.destroy');
 
