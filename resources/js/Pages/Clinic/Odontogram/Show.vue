@@ -348,6 +348,11 @@ const arches = computed(() =>
 )
 const selectedEntries = computed(() => (selectedTooth.value !== null ? props.entries.filter((entry) => entry.tooth_number === selectedTooth.value) : []))
 const activeHistorySurface = computed<Exclude<SurfaceKey, 'all'> | null>(() => (selectedTooth.value !== null && form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? (form.surfaces[0] as Exclude<SurfaceKey, 'all'>) : null))
+watch(activeHistorySurface, (surface) => {
+  if (surface === null && historyScope.value === 'surface') {
+    historyScope.value = selectedTooth.value === null ? 'all' : 'selected'
+  }
+})
 const visibleEntries = computed(() => {
   if (historyScope.value === 'all' || selectedTooth.value === null) return props.entries
   if (historyScope.value === 'surface' && activeHistorySurface.value) {
@@ -471,7 +476,6 @@ function selectTooth(tooth: number) {
     selectedSurfacesByTooth.value[tooth] = ['all']
     selectedTooth.value = tooth
     form.surfaces = ['all']
-    historyScope.value = 'selected'
   }
 }
 function selectSingleTooth(tooth: number, surface?: Exclude<SurfaceKey, 'all'>) {
@@ -480,7 +484,6 @@ function selectSingleTooth(tooth: number, surface?: Exclude<SurfaceKey, 'all'>) 
   selectedSurfacesByTooth.value = {}
   populateFormFromTooth(tooth, surface)
   indicationSurface.value = surface ?? 'all'
-  historyScope.value = surface ? 'surface' : 'selected'
 }
 function selectSurface(tooth: number, surface: Exclude<SurfaceKey, 'all'>) {
   if (selectionLocked.value) return
@@ -498,7 +501,6 @@ function selectSurface(tooth: number, surface: Exclude<SurfaceKey, 'all'>) {
   selectedSurfacesByTooth.value[tooth] = next.length ? next : ['all']
   selectedTooth.value = tooth
   form.surfaces = [...selectedSurfacesByTooth.value[tooth]]
-  historyScope.value = form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? 'surface' : 'selected'
   savedEntryNotice.value = ''
   loadedEntry.value = null
   amendmentMode.value = false
@@ -575,7 +577,6 @@ function toggleSurface(surface: SurfaceKey) {
   if (surface === 'all') {
     form.surfaces = ['all']
     for (const tooth of selectedTeeth.value) selectedSurfacesByTooth.value[tooth] = ['all']
-    historyScope.value = 'selected'
     return
   }
   const next = form.surfaces.filter((value) => value !== 'all')
@@ -586,7 +587,6 @@ function toggleSurface(surface: SurfaceKey) {
     const updated = form.surfaces.includes(surface) ? [...new Set([...current, surface])] : current.filter((value) => value !== surface)
     selectedSurfacesByTooth.value[tooth] = updated.length ? updated : ['all']
   }
-  historyScope.value = form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? 'surface' : 'selected'
 }
 function toggleAmendment() {
   amendmentMode.value = !amendmentMode.value
@@ -596,7 +596,6 @@ function toggleAmendment() {
 function resetForm() {
   loadedEntry.value = null
   amendmentMode.value = false
-  historyScope.value = 'selected'
   form.surfaces = ['all']
   selectedSurfacesByTooth.value = Object.fromEntries(selectedTeeth.value.map((tooth) => [tooth, ['all']]))
   form.condition = recordMode.value === 'performed' ? 'restored_composite' : 'caries'
@@ -926,10 +925,10 @@ watch(
           <h2 class="flex items-center gap-2 text-sm font-bold"><History class="h-4 w-4 text-primary" />Trazabilidad del odontograma</h2>
           <p class="mt-0.5 text-xs text-[#64748B]">Diagnósticos y transiciones conservados en orden cronológico inverso.</p>
         </div>
-        <div class="inline-flex w-fit flex-wrap border border-[#9AAEAA] bg-white p-0.5">
-          <button v-if="activeHistorySurface" type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'surface' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'surface'">
-            {{ surfaceLabel(activeHistorySurface) }}</button
-          ><button v-if="selectedTooth" type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'selected' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'selected'">Pieza {{ selectedTooth }}</button><button type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'all' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'all'">Todo el historial</button>
+        <div role="group" aria-label="Filtro de trazabilidad" class="inline-flex w-fit flex-wrap border border-[#9AAEAA] bg-white p-0.5">
+          <button type="button" class="h-8 px-3 text-xs font-semibold" :aria-pressed="historyScope === 'all'" :class="historyScope === 'all' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'all'">Todo el historial</button>
+          <button v-if="selectedTooth" type="button" class="h-8 px-3 text-xs font-semibold" :aria-pressed="historyScope === 'selected'" :class="historyScope === 'selected' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'selected'">Pieza {{ selectedTooth }}</button>
+          <button v-if="activeHistorySurface" type="button" class="h-8 px-3 text-xs font-semibold" :aria-pressed="historyScope === 'surface'" :class="historyScope === 'surface' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'surface'">{{ surfaceLabel(activeHistorySurface) }}</button>
         </div>
       </header>
       <div v-if="visibleEntries.length" class="divide-y divide-[#E4E7EC]">
@@ -969,7 +968,7 @@ watch(
         <div>
           <FileClock class="mx-auto h-8 w-8 text-[#98A2B3]" />
           <p class="mt-2 text-sm font-semibold text-[#344054]">
-            {{ historyScope === 'surface' && activeHistorySurface ? `Sin registros en ${surfaceLabel(activeHistorySurface).toLowerCase()}` : 'Sin registros para esta pieza' }}
+            {{ historyScope === 'all' ? 'El odontograma aún no tiene registros' : historyScope === 'surface' && activeHistorySurface ? `Sin registros en ${surfaceLabel(activeHistorySurface).toLowerCase()}` : 'Sin registros para esta pieza' }}
           </p>
           <p class="mt-1 text-xs text-[#64748B]">
             {{ historyScope === 'surface' ? 'Documenta el primer hallazgo clínico de esta superficie.' : 'Selecciona una superficie y documenta el primer hallazgo clínico.' }}
