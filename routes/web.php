@@ -167,6 +167,8 @@ Route::group([], function () {
 
             // Odontogram FDI
             Route::get('/patients/{patientId}/odontogram', [OdontogramController::class, 'show'])->middleware('permission:odontogram.view')->name('clinic.odontogram.show');
+            Route::get('/patients/{patientId}/odontogram/report', [OdontogramController::class, 'report'])->middleware('permission:odontogram.view')->name('clinic.odontogram.report');
+            Route::post('/patients/{patientId}/odontogram/indications', [ClinicalPlanController::class, 'storeIndication'])->middleware(['permission:odontogram.view', 'permission:clinical.write'])->name('clinic.odontogram.indications.store');
             Route::post('/patients/{patientId}/odontogram/entries', [OdontogramController::class, 'storeEntry'])->middleware('permission:odontogram.write')->name('clinic.odontogram.store_entry');
             Route::post('/patients/{patientId}/odontogram/periodontal-measurements', [OdontogramController::class, 'storePeriodontalMeasurements'])->middleware('permission:odontogram.write')->name('clinic.odontogram.periodontal_measurements');
             Route::post('/patients/{patientId}/odontogram/caries-risk', [OdontogramController::class, 'storeCariesRisk'])->middleware('permission:odontogram.write')->name('clinic.odontogram.caries_risk');

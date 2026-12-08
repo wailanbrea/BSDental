@@ -13,6 +13,7 @@ interface ConditionSummary {
   surfaces?: string[]
   supersedes_entry_id?: string | null
   verification_status?: string
+  clinical_status?: string
   lifecycle_state: string
   recorded_at: string
   notes: string | null

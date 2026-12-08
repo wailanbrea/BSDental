@@ -376,19 +376,18 @@ test('[GATE ODO] Multiple teeth accept independent surface selections', function
 test('[GATE ODO] Clinical indications stay separate from findings and preserve their selected teeth', function () {
     $context = app(TenantContext::class);
     $context->makeCurrent($this->tenant);
+    $this->user->syncRoles(['GeneralDentist']);
     $this->actingAs($this->user, 'web');
     $professional = Professional::create(['first_name' => 'Gabriela', 'last_name' => 'Odontóloga']);
-    $encounter = $this->patient->clinicalEncounters()->create([
-        'professional_id' => $professional->id,
-        'encounter_date' => now(),
-        'status' => 'draft',
-    ]);
     $category = ProcedureCategory::create(['name' => 'Cirugía y endodoncia']);
     $endodontics = Procedure::create(['category_id' => $category->id, 'name' => 'Endodoncia', 'code' => 'ENDO', 'price' => 100]);
     $extraction = Procedure::create(['category_id' => $category->id, 'name' => 'Exodoncia', 'code' => 'EXO', 'price' => 80]);
     $chartUrl = "http://odontograma.bsdental.test/patients/{$this->patient->id}/odontogram";
-    $planUrl = "http://odontograma.bsdental.test/encounters/{$encounter->id}/clinical-plans";
+    $planUrl = "{$chartUrl}/indications";
 
+    $this->get($chartUrl)->assertInertia(fn (Assert $page) => $page
+        ->has('indicationOptions.encounters', 0)
+        ->where('indicationOptions.professionals.0.id', $professional->id));
     $this->post("{$chartUrl}/entries", [
         'tooth_selections' => [
             ['tooth_number' => 24, 'surfaces' => ['all']],
@@ -398,18 +397,33 @@ test('[GATE ODO] Clinical indications stay separate from findings and preserve t
         'lifecycle_state' => 'initial_diagnosis',
     ])->assertSessionHasNoErrors();
 
-    foreach ([[$endodontics, [24, 25]], [$extraction, [38]]] as [$procedure, $teeth]) {
-        $this->post($planUrl, [
-            'title' => $procedure->name,
-            'return_to_odontogram' => true,
-            'items' => array_map(fn (int $tooth) => [
-                'procedure_id' => $procedure->id,
-                'tooth_number' => $tooth,
-                'surface' => 'all',
-                'quantity' => 1,
-            ], $teeth),
-        ])->assertRedirect($chartUrl)->assertSessionHasNoErrors();
-    }
+    $indication = fn (Procedure $procedure, array $teeth) => [
+        'title' => $procedure->name,
+        'items' => array_map(fn (int $tooth) => [
+            'procedure_id' => $procedure->id,
+            'tooth_number' => $tooth,
+            'surface' => 'all',
+            'quantity' => 1,
+        ], $teeth),
+    ];
+    $this->post($planUrl, $indication($endodontics, [24, 25]))
+        ->assertSessionHasErrors('professional_id');
+
+    $this->post($planUrl, $indication($endodontics, [24, 25]) + ['professional_id' => $professional->id])
+        ->assertRedirect($chartUrl)->assertSessionHasNoErrors();
+
+    $context->makeCurrent($this->tenant);
+    $encounter = $this->patient->clinicalEncounters()->sole();
+    expect($encounter->status)->toBe('draft')
+        ->and($encounter->professional_id)->toBe($professional->id)
+        ->and($encounter->evolution()->exists())->toBeTrue();
+
+    $otherPatient = Patient::create(['record_number' => 'HC-00002', 'first_name' => 'Otro', 'last_name' => 'Paciente', 'status' => 'active']);
+    $this->post("http://odontograma.bsdental.test/patients/{$otherPatient->id}/odontogram/indications", $indication($extraction, [38]) + ['encounter_id' => $encounter->id])
+        ->assertSessionHasErrors('encounter_id');
+
+    $this->post($planUrl, $indication($extraction, [38]) + ['encounter_id' => $encounter->id])
+        ->assertRedirect($chartUrl)->assertSessionHasNoErrors();
 
     $this->get($chartUrl)->assertInertia(fn (Assert $page) => $page
         ->component('Clinic/Odontogram/Show')
@@ -424,6 +438,9 @@ test('[GATE ODO] Clinical indications stay separate from findings and preserve t
         ->missing('matrix.38'));
 
     $context->makeCurrent($this->tenant);
+    expect($this->patient->clinicalEncounters()->count())->toBe(1)
+        ->and($otherPatient->clinicalEncounters()->exists())->toBeFalse();
+    $this->user->syncRoles(['Owner']);
     $plan = ClinicalPlan::where('title', 'Endodoncia')->firstOrFail();
     $planItem = $plan->items()->where('tooth_number', 24)->firstOrFail();
     $host = 'http://odontograma.bsdental.test';
@@ -448,6 +465,18 @@ test('[GATE ODO] Clinical indications stay separate from findings and preserve t
         ->where('plannedTreatments', fn ($items) => $items->pluck('lifecycle_state', 'tooth_number')->sortKeys()->all() === [24 => 'completed', 25 => 'planned', 38 => 'planned'])
         ->where('matrix.24.conditions.0.condition', 'caries')
         ->missing('matrix.38'));
+
+    $this->get("{$chartUrl}/report")->assertOk()
+        ->assertHeader('Cache-Control', 'no-store, private')
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('Clinic/Odontogram/Report')
+            ->where('patient.id', $this->patient->id)
+            ->missing('patient.medical_history')
+            ->where('matrix.24.conditions.0.condition', 'caries')
+            ->where('treatments', fn ($items) => $items->pluck('lifecycle_state', 'tooth_number')->sortKeys()->all() === [24 => 'completed', 25 => 'planned', 38 => 'planned']));
+
+    $context->makeCurrent($this->tenant);
+    expect(TenantAuditLog::where('action', 'odontogram.report_viewed')->where('resource_id', $this->patient->id)->exists())->toBeTrue();
 });
 
 test('[GATE ODO] Periodontal chart stores six-site measurements and caries risk', function () {

@@ -4,8 +4,10 @@ namespace App\Core\Controllers;
 
 use App\Core\Models\ClinicalDiagnosis;
 use App\Core\Models\ClinicalEncounter;
+use App\Core\Models\ClinicalEvolution;
 use App\Core\Models\ClinicalPlan;
 use App\Core\Models\ClinicalPlanItem;
+use App\Core\Models\Patient;
 use App\Core\Models\Procedure;
 use App\Core\Models\ProcedureCategory;
 use App\Core\Models\Quote;
@@ -18,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -49,42 +52,7 @@ class ClinicalPlanController extends Controller
                 ->firstOrFail();
         }
 
-        /** @var ClinicalPlan $plan */
-        $plan = DB::connection('tenant')->transaction(function () use ($encounter, $validated) {
-            $plan = ClinicalPlan::create([
-                'patient_id' => $encounter->patient_id,
-                'clinical_encounter_id' => $encounter->id,
-                'clinical_diagnosis_id' => $validated['clinical_diagnosis_id'] ?? null,
-                'title' => $validated['title'],
-                'status' => 'draft',
-                'notes' => $validated['notes'] ?? null,
-                'created_by_user_id' => Auth::guard('web')->id(),
-            ]);
-
-            foreach ($validated['items'] as $item) {
-                $procedure = Procedure::whereKey($item['procedure_id'])->where('is_active', true)->firstOrFail();
-
-                ClinicalPlanItem::create([
-                    'clinical_plan_id' => $plan->id,
-                    'procedure_id' => $procedure->id,
-                    'tooth_number' => $item['tooth_number'] ?? null,
-                    'surface' => $item['surface'] ?? 'all',
-                    'quantity' => $item['quantity'],
-                    'clinical_note' => $item['clinical_note'] ?? null,
-                    'priority' => $item['priority'] ?? 'normal',
-                    'estimated_minutes' => $item['estimated_minutes'] ?? $procedure->estimated_minutes,
-                    'status' => $item['status'] ?? 'proposed',
-                ]);
-            }
-
-            return $plan;
-        });
-
-        $this->auditLogger->logTenant('clinical_plan.created', 'ClinicalPlan', $plan->id, [
-            'encounter_id' => $encounter->id,
-            'diagnosis_id' => $plan->clinical_diagnosis_id,
-            'item_count' => count($validated['items']),
-        ]);
+        $plan = DB::connection('tenant')->transaction(fn () => $this->createPlan($encounter, $validated));
 
         if ($validated['return_to_odontogram'] ?? false) {
             return redirect()->route('clinic.odontogram.show', $plan->patient_id)
@@ -93,6 +61,85 @@ class ClinicalPlanController extends Controller
 
         return redirect()->route('clinic.clinical_plans.show', $plan->id)
             ->with('success', 'Plan clínico creado. Puedes cotizar solo los procedimientos seleccionados.');
+    }
+
+    public function storeIndication(Request $request, string $patientId): RedirectResponse
+    {
+        $patient = Patient::findOrFail($patientId);
+        $validated = $request->validate([
+            ...$this->planRules(),
+            'encounter_id' => ['nullable', 'uuid', 'required_without:professional_id'],
+            'professional_id' => ['nullable', 'uuid', 'required_without:encounter_id', Rule::exists('tenant.professionals', 'id')->where('is_active', true)],
+            'clinical_diagnosis_id' => ['prohibited'],
+            'items.*.tooth_number' => ['required', 'integer', 'distinct', Rule::in($this->validFdiToothNumbers())],
+        ], [
+            'professional_id.required_without' => 'Selecciona el profesional que registrará el nuevo encuentro.',
+        ]);
+
+        DB::connection('tenant')->transaction(function () use ($patient, $validated): void {
+            $encounterId = $validated['encounter_id'] ?? null;
+
+            if ($encounterId !== null) {
+                $encounter = $patient->clinicalEncounters()->find($encounterId);
+                if ($encounter === null) {
+                    throw ValidationException::withMessages(['encounter_id' => 'Selecciona un encuentro de este paciente.']);
+                }
+            } else {
+                $encounter = $patient->clinicalEncounters()->create([
+                    'professional_id' => $validated['professional_id'],
+                    'encounter_date' => now(),
+                    'status' => 'draft',
+                ]);
+                ClinicalEvolution::create(['encounter_id' => $encounter->id]);
+                $this->auditLogger->logTenant('encounter.created', 'ClinicalEncounter', $encounter->id, [
+                    'patient_id' => $patient->id,
+                    'status' => 'draft',
+                ]);
+            }
+
+            $this->createPlan($encounter, $validated);
+        });
+
+        return redirect()->route('clinic.odontogram.show', $patient->id)
+            ->with('success', 'Tratamiento indicado en el plan clínico.');
+    }
+
+    /** @param array<string, mixed> $validated */
+    private function createPlan(ClinicalEncounter $encounter, array $validated): ClinicalPlan
+    {
+        $plan = ClinicalPlan::create([
+            'patient_id' => $encounter->patient_id,
+            'clinical_encounter_id' => $encounter->id,
+            'clinical_diagnosis_id' => $validated['clinical_diagnosis_id'] ?? null,
+            'title' => $validated['title'],
+            'status' => 'draft',
+            'notes' => $validated['notes'] ?? null,
+            'created_by_user_id' => Auth::guard('web')->id(),
+        ]);
+
+        foreach ($validated['items'] as $item) {
+            $procedure = Procedure::whereKey($item['procedure_id'])->where('is_active', true)->firstOrFail();
+
+            ClinicalPlanItem::create([
+                'clinical_plan_id' => $plan->id,
+                'procedure_id' => $procedure->id,
+                'tooth_number' => $item['tooth_number'] ?? null,
+                'surface' => $item['surface'] ?? 'all',
+                'quantity' => $item['quantity'],
+                'clinical_note' => $item['clinical_note'] ?? null,
+                'priority' => $item['priority'] ?? 'normal',
+                'estimated_minutes' => $item['estimated_minutes'] ?? $procedure->estimated_minutes,
+                'status' => $item['status'] ?? 'proposed',
+            ]);
+        }
+
+        $this->auditLogger->logTenant('clinical_plan.created', 'ClinicalPlan', $plan->id, [
+            'encounter_id' => $encounter->id,
+            'diagnosis_id' => $plan->clinical_diagnosis_id,
+            'item_count' => count($validated['items']),
+        ]);
+
+        return $plan;
     }
 
     public function show(string $id): Response

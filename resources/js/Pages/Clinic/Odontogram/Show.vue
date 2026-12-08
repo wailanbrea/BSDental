@@ -5,7 +5,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import OdontogramChart from '@/Components/Odontogram/OdontogramChart.vue'
 import PeriodontalPanel from '@/Components/Odontogram/PeriodontalPanel.vue'
-import { AlertTriangle, ArrowLeft, ChevronRight, CircleDot, Clock3, FileClock, History, Images, Pill, ReceiptText, RotateCcw, Save, ShieldCheck, Stethoscope, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowLeft, ChevronRight, CircleDot, Clock3, FileClock, History, Images, Pill, Printer, ReceiptText, RotateCcw, Save, ShieldCheck, Stethoscope, X } from 'lucide-vue-next'
 
 defineOptions({ layout: ClinicLayout })
 
@@ -119,8 +119,10 @@ const props = defineProps<{
   dentalFiles: DentalFile[]
   plannedTreatments: PlannedTreatment[]
   indicationOptions: {
-    encounters: { id: string; encounter_date: string }[]
+    encounters: { id: string; encounter_date: string; professional: { first_name: string; last_name: string } | null }[]
     procedures: { id: string; name: string; code: string | null }[]
+    professionals: { id: string; first_name: string; last_name: string }[]
+    preferred_professional_id: string | null
   } | null
 }>()
 
@@ -314,12 +316,15 @@ const riskForm = useForm<{
   caries_risk_factors: props.odontogram.caries_risk_factors || [],
 })
 const indicationForm = useForm({
-  return_to_odontogram: true,
+  encounter_id: null as string | null,
+  professional_id: null as string | null,
   title: '',
   notes: '',
   items: [] as { procedure_id: string; tooth_number: number; surface: SurfaceKey; quantity: number }[],
 })
-const indicationEncounter = ref('')
+const indicationEncounter = ref(props.indicationOptions?.encounters[0]?.id ?? 'new')
+const indicationProfessional = ref(props.indicationOptions?.preferred_professional_id ?? (props.indicationOptions?.professionals.length === 1 ? props.indicationOptions.professionals[0].id : ''))
+const indicationUrl = appUrl(`/patients/${props.patient.id}/odontogram/indications`)
 const indicationProcedure = ref('')
 const indicationSurface = ref<SurfaceKey>('all')
 const entryError = ref<HTMLElement | null>(null)
@@ -628,9 +633,11 @@ function submitEntry() {
   })
 }
 function submitIndication() {
-  if (selectionLocked.value || !selectedTeeth.value.length || !indicationEncounter.value) return
+  if (selectionLocked.value || !selectedTeeth.value.length) return
   const procedure = props.indicationOptions?.procedures.find(({ id }) => id === indicationProcedure.value)
   if (!procedure) return
+  indicationForm.encounter_id = indicationEncounter.value === 'new' ? null : indicationEncounter.value
+  indicationForm.professional_id = indicationEncounter.value === 'new' ? indicationProfessional.value : null
   indicationForm.title = `Indicación desde odontograma: ${procedure.name}`.slice(0, 255)
   indicationForm.items = selectedTeeth.value.map((tooth) => ({
     procedure_id: procedure.id,
@@ -639,12 +646,15 @@ function submitIndication() {
     quantity: 1,
   }))
   const savedTeeth = selectedTeeth.value.join(', ')
-  indicationForm.post(appUrl(`/encounters/${indicationEncounter.value}/clinical-plans`), {
+  indicationForm.post(indicationUrl, {
     preserveScroll: true,
     onSuccess: () => {
       clearSelection()
       bulkSelection.value = false
       indicationForm.reset()
+      if (indicationEncounter.value === 'new' && props.indicationOptions?.encounters[0]) {
+        indicationEncounter.value = props.indicationOptions.encounters[0].id
+      }
       indicationProcedure.value = ''
       indicationSurface.value = 'all'
       savedEntryNotice.value = `${procedure.name} indicada. Piezas: ${savedTeeth}.`
@@ -686,7 +696,8 @@ watch(
         <span v-for="allergy in allergies" :key="allergy" class="inline-flex items-center gap-1.5 border border-[#FDA29B] bg-[#FEF3F2] px-2.5 py-1.5 text-xs font-semibold text-[#B42318]"><AlertTriangle class="h-3.5 w-3.5" />Alergia: {{ allergy }}</span
         ><span v-for="condition in systemicConditions" :key="condition" class="inline-flex items-center gap-1.5 border border-[#FEDF89] bg-[#FFFAEB] px-2.5 py-1.5 text-xs font-semibold text-[#B54708]"><CircleDot class="h-3.5 w-3.5" />{{ condition }}</span
         ><span v-for="medication in currentMedications" :key="medication" class="inline-flex items-center gap-1.5 border border-[#B2DDFF] bg-[#EFF8FF] px-2.5 py-1.5 text-xs font-semibold text-[#175CD3]"><Pill class="h-3.5 w-3.5" />Medicamento: {{ medication }}</span
-        ><Link :href="appUrl(`/patients/${patient.id}`)" class="inline-flex h-9 items-center gap-2 border border-[#9AAEAA] bg-white px-3 text-xs font-semibold text-[#344054] hover:bg-[#F2F4F7]"><ArrowLeft class="h-4 w-4" />Ficha 360</Link>
+        ><a :href="appUrl(`/patients/${patient.id}/odontogram/report`)" target="_blank" rel="noopener" class="inline-flex min-h-12 items-center gap-2 border border-[#175CD3] bg-white px-3 text-sm font-semibold text-[#175CD3]"><Printer aria-hidden="true" class="h-4 w-4" />Informe PDF</a>
+        <Link :href="appUrl(`/patients/${patient.id}`)" class="inline-flex h-9 items-center gap-2 border border-[#9AAEAA] bg-white px-3 text-xs font-semibold text-[#344054] hover:bg-[#F2F4F7]"><ArrowLeft class="h-4 w-4" />Ficha 360</Link>
       </div>
     </header>
 
@@ -733,41 +744,41 @@ watch(
           <p class="mt-1">Selecciona una o varias piezas dentales en el gráfico para registrar hallazgos, tratamientos o crear un presupuesto.</p>
         </div>
         <div v-else class="space-y-4 p-4">
-          <section v-if="selectedPlannedTreatments.length" class="border border-[#B2DDFF] bg-[#EFF8FF] p-3">
-            <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#175CD3]">Tratamiento relacionado</p>
-            <div class="mt-2 divide-y divide-[#B2DDFF]">
-              <div v-for="item in selectedPlannedTreatments" :key="item.id" class="flex items-center justify-between gap-2 py-2 text-xs">
-                <div>
-                  <strong>Pieza {{ item.tooth_number }} · {{ item.procedure.name }}</strong>
-                  <p class="mt-1 inline-block border px-1.5 py-0.5 font-semibold" :class="lifecycleClass(item.lifecycle_state)">{{ item.lifecycle_state === 'completed' ? '✓ Realizado' : item.lifecycle_state === 'approved' ? '◆ Aprobado, pendiente' : '◆ Indicado' }}</p>
-                </div>
-                <Link v-if="item.quote" :href="appUrl(`/quotes/${item.quote.id}`)" class="shrink-0 font-semibold text-[#175CD3]">{{ item.quote.quote_number }}</Link>
-                <Link v-else-if="item.clinical_plan_id" :href="appUrl(`/clinical-plans/${item.clinical_plan_id}`)" class="shrink-0 font-semibold text-[#175CD3]">Ver plan</Link>
-              </div>
-            </div>
-          </section>
           <fieldset class="space-y-1" :disabled="selectionLocked">
             <legend class="text-sm font-bold">¿Qué deseas registrar?</legend>
             <label class="flex min-h-12 items-center gap-2 text-sm"><input type="radio" name="odontogram-record-mode" :checked="recordMode === 'finding'" @change="changeRecordMode('finding')" /> Hallazgo clínico</label>
             <label v-if="indicationOptions" class="flex min-h-12 items-center gap-2 text-sm font-semibold text-[#175CD3]"><input type="radio" name="odontogram-record-mode" :checked="recordMode === 'indication'" @change="changeRecordMode('indication')" /> Indicar tratamiento</label>
             <label class="flex min-h-12 items-center gap-2 text-sm font-semibold text-[#B42318]"><input type="radio" name="odontogram-record-mode" :checked="recordMode === 'performed'" @change="changeRecordMode('performed')" /> Documentar tratamiento ya realizado</label>
           </fieldset>
-          <form v-if="recordMode === 'indication' && indicationOptions" class="space-y-3" aria-label="Indicar tratamiento" @submit.prevent="submitIndication">
-            <p class="text-sm text-[#52615E]">Añade un procedimiento del catálogo al plan clínico. Quedará pendiente en azul.</p>
-            <template v-if="indicationOptions.encounters.length">
-              <label class="block text-sm font-semibold">Encuentro clínico
-                <select v-model="indicationEncounter" required class="mt-1 min-h-12 w-full border border-[#767676] bg-white px-2 text-base">
-                  <option value="">Seleccionar encuentro</option>
-                  <option v-for="encounter in indicationOptions.encounters" :key="encounter.id" :value="encounter.id">{{ formatDate(encounter.encounter_date) }}</option>
-                </select>
-              </label>
+          <p v-if="!indicationOptions" class="text-sm text-[#52615E]">Tu cuenta no tiene permiso para indicar tratamientos.</p>
+          <form v-if="recordMode === 'indication' && indicationOptions" :action="indicationUrl" method="post" class="space-y-3" aria-label="Indicar tratamiento" @submit.prevent="submitIndication">
+            <p class="text-sm text-[#175CD3]">◆ La indicación queda pendiente. No registra un procedimiento realizado.</p>
+            <p v-if="!indicationOptions.procedures.length" class="text-sm text-[#52615E]">No hay procedimientos activos. Un administrador debe habilitarlos en Servicios y tarifas.</p>
+            <template v-else>
               <label class="block text-sm font-semibold">Procedimiento a realizar
-                <select v-model="indicationProcedure" required class="mt-1 min-h-12 w-full border border-[#767676] bg-white px-2 text-base">
+                <select v-model="indicationProcedure" name="procedure" required class="mt-1 min-h-12 w-full border border-[#767676] bg-white px-2 text-base">
                   <option value="">Seleccionar procedimiento</option>
                   <option v-for="procedure in indicationOptions.procedures" :key="procedure.id" :value="procedure.id">{{ procedure.name }}{{ procedure.code ? ` · ${procedure.code}` : '' }}</option>
                 </select>
               </label>
-              <p v-if="!indicationOptions.procedures.length" class="text-sm text-[#52615E]">No hay procedimientos activos en Servicios y tarifas.</p>
+              <label class="block text-sm font-semibold">Encuentro clínico
+                <select v-model="indicationEncounter" name="encounter_id" required class="mt-1 min-h-12 w-full border border-[#767676] bg-white px-2 text-base">
+                  <option value="new">Nuevo encuentro de hoy</option>
+                  <option v-for="encounter in indicationOptions.encounters" :key="encounter.id" :value="encounter.id">
+                    {{ formatDate(encounter.encounter_date) }}{{ encounter.professional ? ` · ${encounter.professional.first_name} ${encounter.professional.last_name}` : '' }}
+                  </option>
+                </select>
+              </label>
+              <template v-if="indicationEncounter === 'new'">
+                <p id="indication-draft-help" class="text-sm text-[#52615E]">Al guardar se abrirá un encuentro en borrador para vincular la indicación.</p>
+                <label class="block text-sm font-semibold">Profesional responsable
+                  <select v-model="indicationProfessional" name="professional_id" required aria-describedby="indication-draft-help" class="mt-1 min-h-12 w-full border border-[#767676] bg-white px-2 text-base">
+                    <option value="">Seleccionar profesional</option>
+                    <option v-for="professional in indicationOptions.professionals" :key="professional.id" :value="professional.id">{{ professional.first_name }} {{ professional.last_name }}</option>
+                  </select>
+                </label>
+                <p v-if="!indicationOptions.professionals.length" class="text-sm text-[#B42318]">Hace falta un profesional activo para abrir el encuentro.</p>
+              </template>
               <label class="block text-sm font-semibold">Superficie del procedimiento
                 <select v-model="indicationSurface" class="mt-1 min-h-12 w-full border border-[#767676] bg-white px-2 text-base">
                   <option v-for="surface in surfaces" :key="surface.value" :value="surface.value">{{ surface.label }}</option>
@@ -779,9 +790,8 @@ watch(
               <div v-if="indicationForm.hasErrors" ref="indicationError" tabindex="-1" role="alert" class="text-sm text-[#B42318]">
                 <p v-for="(error, field) in indicationForm.errors" :key="field">{{ error }}</p>
               </div>
-              <button type="submit" :disabled="indicationForm.processing" class="min-h-12 w-full bg-[#175CD3] px-3 font-semibold text-white">{{ indicationForm.processing ? 'Guardando…' : `Indicar tratamiento · ${selectedTeeth.join(', ')}` }}</button>
+              <button type="submit" :disabled="indicationForm.processing" class="min-h-12 w-full bg-[#175CD3] px-3 font-semibold text-white">{{ indicationForm.processing ? 'Guardando…' : `Guardar indicación · ${selectedTeeth.join(', ')}` }}</button>
             </template>
-            <Link v-else :href="appUrl(`/patients/${patient.id}/encounters/create`)" class="inline-flex min-h-12 items-center font-semibold text-[#175CD3] underline">Crear encuentro clínico para indicar el tratamiento</Link>
           </form>
           <form v-else class="space-y-4" :aria-label="recordMode === 'performed' ? 'Documentar tratamiento ya realizado' : 'Registrar hallazgo clínico'" @submit.prevent="submitEntry">
           <p v-if="recordMode === 'performed'" class="text-sm font-semibold text-[#B42318]">Documenta un procedimiento que ya ocurrió. Para completar un ítem aprobado, regístralo desde su tratamiento.</p>
@@ -863,6 +873,19 @@ watch(
             <button type="button" :disabled="selectionLocked" class="inline-flex min-h-12 items-center justify-center gap-2 border border-[#9AAEAA] px-3 text-xs font-semibold text-[#52615E]" @click="clearSelection"><RotateCcw class="h-3.5 w-3.5" />Limpiar selección</button><button type="submit" :disabled="form.processing" class="inline-flex min-h-12 flex-1 items-center justify-center gap-2 bg-primary px-4 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"><Save class="h-4 w-4" />{{ form.processing ? 'Guardando…' : recordMode === 'performed' ? 'Guardar como realizado' : 'Guardar hallazgo' }}</button>
           </div>
         </form>
+          <section v-if="selectedPlannedTreatments.length" class="border border-[#D8E0DE] p-3">
+            <h3 class="text-sm font-bold">Tratamientos de la selección</h3>
+            <div class="mt-2 divide-y divide-[#D8E0DE]">
+              <div v-for="item in selectedPlannedTreatments" :key="item.id" class="flex items-center justify-between gap-2 py-2 text-xs">
+                <div>
+                  <strong>Pieza {{ item.tooth_number }} · {{ item.procedure.name }}</strong>
+                  <p class="mt-1 block w-fit border px-1.5 py-0.5 font-semibold" :class="lifecycleClass(item.lifecycle_state)">{{ item.lifecycle_state === 'completed' ? '✓ Realizado' : item.lifecycle_state === 'approved' ? '◆ Aprobado, pendiente' : '◆ Indicado, pendiente' }}</p>
+                </div>
+                <Link v-if="item.quote" :href="appUrl(`/quotes/${item.quote.id}`)" class="shrink-0 font-semibold text-[#175CD3]">{{ item.quote.quote_number }}</Link>
+                <Link v-else-if="item.clinical_plan_id" :href="appUrl(`/clinical-plans/${item.clinical_plan_id}`)" class="shrink-0 font-semibold text-[#175CD3]">Ver plan</Link>
+              </div>
+            </div>
+          </section>
         </div>
       </aside>
     </section>

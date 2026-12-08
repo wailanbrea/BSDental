@@ -9,17 +9,21 @@ use App\Core\Models\Patient;
 use App\Core\Models\PeriodontalExam;
 use App\Core\Models\PeriodontalMeasurement;
 use App\Core\Models\Procedure;
+use App\Core\Models\Professional;
 use App\Core\Models\QuoteItem;
 use App\Core\Services\OdontogramService;
 use App\Http\Controllers\Controller;
 use App\Platform\Security\AuditLogger;
+use App\Platform\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class OdontogramController extends Controller
 {
@@ -52,6 +56,59 @@ class OdontogramController extends Controller
             ->latest()
             ->get();
 
+        $canIndicateTreatment = Auth::guard('web')->user()?->can('clinical.write') ?? false;
+
+        return Inertia::render('Clinic/Odontogram/Show', [
+            'patient' => $patient,
+            'odontogram' => $odontogram,
+            'matrix' => $matrix,
+            'entries' => $entries,
+            'periodontalExam' => $periodontalExam,
+            'dentalFiles' => $dentalFiles,
+            'plannedTreatments' => $this->toothTreatments($patient),
+            'indicationOptions' => $canIndicateTreatment ? [
+                'encounters' => $patient->clinicalEncounters()
+                    ->with('professional:id,first_name,last_name')
+                    ->latest('encounter_date')
+                    ->get(['id', 'encounter_date', 'professional_id']),
+                'procedures' => Procedure::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
+                'professionals' => Professional::where('is_active', true)->orderBy('first_name')->orderBy('last_name')
+                    ->get(['id', 'first_name', 'last_name']),
+                'preferred_professional_id' => Professional::where('is_active', true)->where('user_id', Auth::guard('web')->id())->value('id'),
+            ] : null,
+        ]);
+    }
+
+    public function report(Request $request, string $patientId, TenantContext $context): HttpResponse
+    {
+        $patient = Patient::findOrFail($patientId);
+        $odontogram = Odontogram::where('patient_id', $patient->id)->first();
+
+        $this->auditLogger->logTenant('odontogram.report_viewed', 'Patient', $patient->id);
+
+        $response = Inertia::render('Clinic/Odontogram/Report', [
+            'patient' => ['id' => $patient->id, 'name' => $patient->full_name, 'record_number' => $patient->record_number],
+            'clinicName' => $context->requireCurrent()->name,
+            'generatedAt' => now()->toIso8601String(),
+            'dentitionType' => $odontogram?->type ?? 'adult',
+            'matrix' => $odontogram ? $this->odontogramService->getToothMatrix($odontogram) : [],
+            'treatments' => $this->toothTreatments($patient)->map(fn (array $item): array => [
+                'id' => $item['id'],
+                'tooth_number' => $item['tooth_number'],
+                'surface' => $item['surface'],
+                'name' => $item['procedure']->name,
+                'lifecycle_state' => $item['lifecycle_state'],
+                'date' => $item['date'],
+            ]),
+        ])->toResponse($request);
+        $response->headers->set('Cache-Control', 'private, no-store');
+
+        return $response;
+    }
+
+    /** @return Collection<int, array<string, mixed>> */
+    private function toothTreatments(Patient $patient): Collection
+    {
         $plannedTreatments = QuoteItem::with(['procedure:id,name,code', 'quote:id,quote_number,status', 'treatmentPlanItem:id,quote_item_id,treatment_plan_id,status,completed_at'])
             ->whereNotNull('tooth_number')
             ->whereHas('quote', fn ($query) => $query
@@ -68,6 +125,7 @@ class OdontogramController extends Controller
                 'quote' => $item->quote,
                 'treatment_plan_id' => $item->treatmentPlanItem?->treatment_plan_id,
                 'treatment_status' => $item->treatmentPlanItem?->status,
+                'date' => ($item->treatmentPlanItem?->completed_at ?? $item->created_at)?->toIso8601String(),
                 'lifecycle_state' => $item->treatmentPlanItem?->status === 'completed'
                     ? 'completed'
                     : ($item->is_approved && in_array($item->quote->status, ['approved', 'partially_approved', 'converted'], true) ? 'approved' : 'planned'),
@@ -85,24 +143,11 @@ class OdontogramController extends Controller
                 'surface' => $item->surface,
                 'procedure' => $item->procedure,
                 'clinical_plan_id' => $item->clinical_plan_id,
+                'date' => $item->created_at?->toIso8601String(),
                 'lifecycle_state' => 'planned',
             ]);
 
-        $canIndicateTreatment = Auth::guard('web')->user()?->can('clinical.write') ?? false;
-
-        return Inertia::render('Clinic/Odontogram/Show', [
-            'patient' => $patient,
-            'odontogram' => $odontogram,
-            'matrix' => $matrix,
-            'entries' => $entries,
-            'periodontalExam' => $periodontalExam,
-            'dentalFiles' => $dentalFiles,
-            'plannedTreatments' => $plannedTreatments->concat($clinicalIndications)->values(),
-            'indicationOptions' => $canIndicateTreatment ? [
-                'encounters' => $patient->clinicalEncounters()->latest('encounter_date')->get(['id', 'encounter_date']),
-                'procedures' => Procedure::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
-            ] : null,
-        ]);
+        return $plannedTreatments->concat($clinicalIndications)->values();
     }
 
     /**
