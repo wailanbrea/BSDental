@@ -22,7 +22,15 @@ interface TenantData {
 
 const props = defineProps<{
     tenant: TenantData
+    logoUrl: string | null
 }>()
+
+const logoForm = useForm<{ logo: File | null }>({ logo: null })
+
+function selectLogo(event: Event) {
+    logoForm.logo = (event.target as HTMLInputElement).files?.[0] ?? null
+    logoForm.clearErrors('logo')
+}
 
 const form = useForm({
     name: props.tenant.name,
@@ -71,6 +79,18 @@ function submit() {
                     </Link>
                 </div>
             </div>
+
+            <form class="space-y-3 rounded-xl border border-[#E2E8F0] bg-white p-6" aria-labelledby="clinic-logo-heading" @submit.prevent="logoForm.post(appUrl('/settings/logo'), { preserveScroll: true })">
+                <h2 id="clinic-logo-heading" class="text-base font-semibold text-[#131B2E]">Logo para el informe del odontograma</h2>
+                <img v-if="logoUrl" :src="logoUrl" alt="Logo actual" width="144" height="72" class="object-contain object-left" />
+                <label for="clinic-logo" class="block text-sm font-semibold">Seleccionar logo</label>
+                <input id="clinic-logo" type="file" name="logo" accept="image/png,image/jpeg,image/webp" required :disabled="logoForm.processing" aria-describedby="clinic-logo-help" :aria-invalid="Boolean(logoForm.errors.logo)" class="block max-w-full text-sm" @change="selectLogo" />
+                <p id="clinic-logo-help" class="text-sm text-[#505F76]">PNG, JPG o WebP. Máximo 512 KB y 1600 × 1600 píxeles.</p>
+                <p v-if="logoForm.errors.logo" role="alert" class="text-sm text-red-700">{{ logoForm.errors.logo }}</p>
+                <button type="submit" :disabled="logoForm.processing" class="min-h-12 rounded-lg bg-primary px-4 text-sm font-semibold text-white">
+                    {{ logoForm.processing ? 'Guardando…' : 'Guardar logo' }}
+                </button>
+            </form>
 
             <!-- Form -->
             <form class="p-6 bg-white border border-[#E2E8F0] rounded-xl shadow-xs space-y-6" @submit.prevent="submit">

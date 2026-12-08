@@ -12,6 +12,7 @@ use App\Core\Models\Procedure;
 use App\Core\Models\Professional;
 use App\Core\Models\QuoteItem;
 use App\Core\Services\OdontogramService;
+use App\Core\Support\ClinicLogo;
 use App\Http\Controllers\Controller;
 use App\Platform\Security\AuditLogger;
 use App\Platform\Tenancy\TenantContext;
@@ -79,16 +80,22 @@ class OdontogramController extends Controller
         ]);
     }
 
-    public function report(Request $request, string $patientId, TenantContext $context): HttpResponse
+    public function report(Request $request, string $patientId, TenantContext $context, ClinicLogo $clinicLogo): HttpResponse
     {
         $patient = Patient::findOrFail($patientId);
         $odontogram = Odontogram::where('patient_id', $patient->id)->first();
+        $encounter = $patient->clinicalEncounters()->with('professional:id,first_name,last_name')->latest('encounter_date')->first();
+        $user = Auth::guard('web')->user();
+        $issuer = $user ? Professional::where('user_id', $user->id)->first() : null;
 
         $this->auditLogger->logTenant('odontogram.report_viewed', 'Patient', $patient->id);
 
         $response = Inertia::render('Clinic/Odontogram/Report', [
             'patient' => ['id' => $patient->id, 'name' => $patient->full_name, 'record_number' => $patient->record_number],
             'clinicName' => $context->requireCurrent()->name,
+            'clinicLogoUrl' => $clinicLogo->dataUrl(),
+            'professionalName' => $encounter?->professional?->full_name,
+            'issuedBy' => $issuer?->full_name ?? $user?->name,
             'generatedAt' => now()->toIso8601String(),
             'dentitionType' => $odontogram?->type ?? 'adult',
             'matrix' => $odontogram ? $this->odontogramService->getToothMatrix($odontogram) : [],

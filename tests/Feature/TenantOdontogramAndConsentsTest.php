@@ -21,9 +21,11 @@ use App\Platform\Tenancy\Models\Tenant;
 use App\Platform\Tenancy\Models\TenantDomain;
 use App\Platform\Tenancy\TenantContext;
 use Database\Seeders\PeriodontalDemoSeeder;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
 
 beforeEach(function () {
@@ -471,12 +473,37 @@ test('[GATE ODO] Clinical indications stay separate from findings and preserve t
         ->assertInertia(fn (Assert $page) => $page
             ->component('Clinic/Odontogram/Report')
             ->where('patient.id', $this->patient->id)
+            ->where('clinicName', $this->tenant->name)
+            ->where('clinicLogoUrl', null)
+            ->where('professionalName', $professional->full_name)
+            ->where('issuedBy', $this->user->name)
             ->missing('patient.medical_history')
             ->where('matrix.24.conditions.0.condition', 'caries')
             ->where('treatments', fn ($items) => $items->pluck('lifecycle_state', 'tooth_number')->sortKeys()->all() === [24 => 'completed', 25 => 'planned', 38 => 'planned']));
 
     $context->makeCurrent($this->tenant);
     expect(TenantAuditLog::where('action', 'odontogram.report_viewed')->where('resource_id', $this->patient->id)->exists())->toBeTrue();
+});
+
+test('[GATE ODO] The report includes only the current clinic logo uploaded through settings', function () {
+    Storage::fake('local');
+    $context = app(TenantContext::class);
+    $context->makeCurrent($this->tenant);
+    $this->actingAs($this->user, 'web');
+    $host = 'http://odontograma.bsdental.test';
+    $image = UploadedFile::fake()->image('logo.png', 160, 64);
+
+    $this->post("{$host}/settings/logo", ['logo' => $image])->assertRedirect()->assertSessionHasNoErrors();
+    Storage::disk('local')->assertExists("tenants/{$this->tenant->id}/branding/clinic-logo");
+
+    $this->post("{$host}/settings/logo", ['logo' => UploadedFile::fake()->create('document.pdf', 5, 'application/pdf')])
+        ->assertSessionHasErrors('logo');
+
+    $this->get("{$host}/patients/{$this->patient->id}/odontogram/report")->assertInertia(fn (Assert $page) => $page
+        ->component('Clinic/Odontogram/Report')
+        ->where('clinicLogoUrl', 'data:image/png;base64,'.base64_encode($image->getContent()))
+        ->where('professionalName', null)
+        ->where('issuedBy', $this->user->name));
 });
 
 test('[GATE ODO] Periodontal chart stores six-site measurements and caries risk', function () {

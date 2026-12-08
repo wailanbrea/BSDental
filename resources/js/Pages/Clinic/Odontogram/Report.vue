@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Head, Link } from '@inertiajs/vue3'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import OdontogramChart from '@/Components/Odontogram/OdontogramChart.vue'
 import { appUrl } from '@/lib/url'
 
@@ -11,6 +11,9 @@ type RecordLine = { id: string; name: string; surfaces: string; date: string | n
 const props = defineProps<{
   patient: { id: string; name: string; record_number: string }
   clinicName: string
+  clinicLogoUrl: string | null
+  professionalName: string | null
+  issuedBy: string | null
   generatedAt: string
   dentitionType: 'adult' | 'pediatric' | 'mixed'
   matrix: ChartMatrix
@@ -35,6 +38,8 @@ const headings = [
 ] as const
 
 const dates = new Intl.DateTimeFormat('es-DO', { dateStyle: 'medium' })
+const logoPending = ref(Boolean(props.clinicLogoUrl))
+const logoFailed = ref(false)
 
 function labelSurfaces(surfaces: string[]) {
   return surfaces.map((surface) => surfaceNames[surface] ?? surface).join(' · ')
@@ -111,13 +116,18 @@ function printReport() {
   <main class="report">
     <nav class="report-actions">
       <Link :href="appUrl(`/patients/${patient.id}/odontogram`)">Volver al odontograma</Link>
-      <button type="button" @click="printReport">Imprimir / Guardar PDF</button>
+      <button type="button" :disabled="logoPending" @click="printReport">{{ logoPending ? 'Cargando logo…' : 'Imprimir / Guardar PDF' }}</button>
     </nav>
     <p class="print-help">Elige «Guardar como PDF» en la ventana de impresión. En iPad, abre la vista previa y usa Compartir para guardar o enviar el PDF.</p>
     <header class="report-header">
-      <p>{{ clinicName }}</p>
+      <div class="report-brand">
+        <img v-if="clinicLogoUrl && !logoFailed" :src="clinicLogoUrl" alt="" width="144" height="72" @load="logoPending = false" @error="logoFailed = true; logoPending = false" />
+        <p>{{ clinicName }}</p>
+      </div>
       <h1>Informe del odontograma</h1>
       <p><strong>{{ patient.name }}</strong> · Historia clínica {{ patient.record_number }}</p>
+      <p v-if="professionalName">Profesional del último encuentro: <strong>{{ professionalName }}</strong></p>
+      <p v-if="issuedBy && issuedBy !== professionalName">Emitido por: <strong>{{ issuedBy }}</strong></p>
       <p>Generado el {{ dates.format(new Date(generatedAt)) }}</p>
     </header>
     <div class="report-legend">
@@ -166,6 +176,8 @@ function printReport() {
 .report-actions button { background: #175cd3; color: white; }
 .print-help, .report-header p, .report-legend p { margin-block: 0.35rem; }
 .report-header { margin-block: 1.25rem; padding-block-end: 0.7rem; border-bottom: 1px solid #566675; }
+.report-brand { display: flex; align-items: center; gap: 0.75rem; font-weight: 700; }
+.report-brand img { width: 9rem; max-width: 35%; height: 4.5rem; object-fit: contain; object-position: left center; }
 h1 { font-size: 1.75rem; font-weight: 750; }
 h2, caption { font-size: 1.15rem; font-weight: 700; text-align: left; }
 h2 { margin-block: 1rem 0.5rem; }

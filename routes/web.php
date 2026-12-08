@@ -106,6 +106,7 @@ Route::group([], function () {
             // Clinic Core Management
             Route::get('/settings', [ClinicSettingsController::class, 'edit'])->middleware('permission:settings.view')->name('clinic.settings');
             Route::put('/settings', [ClinicSettingsController::class, 'update'])->middleware('permission:settings.update');
+            Route::post('/settings/logo', [ClinicSettingsController::class, 'updateLogo'])->middleware('permission:settings.update');
 
             Route::get('/users', [ClinicUserController::class, 'index'])->middleware('permission:users.view')->name('clinic.users.index');
             Route::post('/users', [ClinicUserController::class, 'store'])->middleware('permission:users.manage')->name('clinic.users.store');
