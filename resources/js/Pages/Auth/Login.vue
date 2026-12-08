@@ -60,13 +60,28 @@ const highlights = [
 
     <div class="grid min-h-dvh grid-cols-1 bg-[#F8FAFC] font-sans antialiased selection:bg-[#005C55] selection:text-white lg:grid-cols-2">
         <!-- Left Brand Panel (Desktop) -->
-        <aside class="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#005C55] via-[#044540] to-[#052E2B] p-12 text-white lg:flex xl:p-16">
-            <!-- Subtle geometric architectural accent -->
-            <div class="pointer-events-none absolute inset-0 opacity-20" aria-hidden="true">
-                <div class="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#34D399]/25 blur-3xl"></div>
-                <div class="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-[#14B8A6]/20 blur-3xl"></div>
-                <div class="absolute right-12 top-24 h-72 w-72 rounded-3xl border border-white/15"></div>
-                <div class="absolute right-24 top-36 h-72 w-72 rounded-3xl border border-white/10"></div>
+        <aside class="login-brand-panel relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#005C55] via-[#044540] to-[#052E2B] p-12 text-white lg:flex xl:p-16">
+            <!-- GPU-composited ambient clinical background (aurora + precision grid + orbital rings) -->
+            <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+                <!-- Precision architectural grid -->
+                <div class="login-grid absolute inset-0 opacity-[0.07]"></div>
+
+                <!-- Drifting aurora light orbs -->
+                <div class="login-orb-1 absolute -left-24 -top-24 h-[28rem] w-[28rem] rounded-full bg-[#2DD4BF]/25 blur-3xl"></div>
+                <div class="login-orb-2 absolute -bottom-28 -right-24 h-[30rem] w-[30rem] rounded-full bg-[#10B981]/20 blur-3xl"></div>
+                <div class="login-orb-3 absolute left-1/3 top-1/2 h-72 w-72 rounded-full bg-[#5EEAD4]/15 blur-3xl"></div>
+
+                <!-- Slow sweeping clinical light beam -->
+                <div class="login-shimmer absolute -inset-y-1/2 -left-1/2 w-[200%] rotate-12 bg-gradient-to-r from-transparent via-white/[0.06] to-transparent"></div>
+
+                <!-- Precision orbital SVG rings -->
+                <svg class="login-orbit absolute -right-24 -top-16 h-[34rem] w-[34rem] text-white/[0.09]" viewBox="0 0 400 400" fill="none">
+                    <circle cx="200" cy="200" r="180" stroke="currentColor" stroke-width="1" stroke-dasharray="6 10" />
+                    <circle cx="200" cy="200" r="135" stroke="currentColor" stroke-width="1" />
+                    <circle cx="200" cy="200" r="90" stroke="currentColor" stroke-width="1" stroke-dasharray="3 8" />
+                    <circle cx="200" cy="20" r="4" fill="#5EEAD4" fill-opacity="0.7" />
+                    <circle cx="335" cy="200" r="3.5" fill="#A7F3D0" fill-opacity="0.6" />
+                </svg>
             </div>
 
             <!-- Brand Logo -->
@@ -92,7 +107,7 @@ const highlights = [
                     <li
                         v-for="item in highlights"
                         :key="item.title"
-                        class="flex items-center gap-4 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3.5 backdrop-blur-sm"
+                        class="flex items-center gap-4 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3.5 backdrop-blur-sm transition duration-300 hover:translate-x-1 hover:border-white/30 hover:bg-white/[0.12]"
                     >
                         <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-white/15 bg-white/10 text-teal-100">
                             <component :is="item.icon" class="h-5 w-5" />
@@ -240,3 +255,74 @@ const highlights = [
         </main>
     </div>
 </template>
+
+<style scoped>
+.login-grid {
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.45) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.45) 1px, transparent 1px);
+    background-size: 44px 44px;
+    mask-image: radial-gradient(circle at 35% 45%, black 30%, transparent 85%);
+}
+
+.login-orb-1 {
+    animation: login-float-1 18s ease-in-out infinite;
+    will-change: transform;
+}
+
+.login-orb-2 {
+    animation: login-float-2 22s ease-in-out infinite;
+    will-change: transform;
+}
+
+.login-orb-3 {
+    animation: login-float-3 15s ease-in-out infinite;
+    will-change: transform;
+}
+
+.login-shimmer {
+    animation: login-sweep 14s ease-in-out infinite;
+    will-change: transform;
+}
+
+.login-orbit {
+    animation: login-spin 75s linear infinite;
+    will-change: transform;
+}
+
+@keyframes login-float-1 {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(48px, 34px, 0) scale(1.08); }
+}
+
+@keyframes login-float-2 {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+    50% { transform: translate3d(-44px, -36px, 0) scale(1.1); }
+}
+
+@keyframes login-float-3 {
+    0%, 100% { transform: translate3d(0, 0, 0) scale(0.96); opacity: 0.65; }
+    50% { transform: translate3d(-28px, 32px, 0) scale(1.12); opacity: 1; }
+}
+
+@keyframes login-sweep {
+    0% { transform: translate3d(-65%, 0, 0) rotate(12deg); }
+    50% { transform: translate3d(35%, 0, 0) rotate(12deg); }
+    100% { transform: translate3d(-65%, 0, 0) rotate(12deg); }
+}
+
+@keyframes login-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-orb-1,
+    .login-orb-2,
+    .login-orb-3,
+    .login-shimmer,
+    .login-orbit {
+        animation: none;
+    }
+}
+</style>
