@@ -64,7 +64,7 @@ const modules = [
 </script>
 
 <template>
-    <Head title="Plataforma Odontológica SaaS — BSDental v4" />
+    <Head title="Plataforma Odontológica SaaS — BSDental" />
 
     <div class="min-h-screen bg-[#F8FAFC] flex flex-col justify-between selection:bg-[#CCFBF1] selection:text-[#005C55]">
         <!-- Top Navigation Bar -->
@@ -78,7 +78,7 @@ const modules = [
                         <div class="flex items-center space-x-2">
                             <span class="font-bold text-lg text-[#131B2E] tracking-tight">{{ appName }}</span>
                             <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-[#005C55]/10 text-[#005C55]">
-                                v4 Multi-Tenant
+                                Multi-Tenant
                             </span>
                         </div>
                         <p class="text-xs text-[#505F76] font-medium">Dental Practice Management & Clinical Precision Platform</p>
@@ -103,7 +103,7 @@ const modules = [
                 <div class="max-w-3xl space-y-3">
                     <div class="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-[#005C55]/10 text-[#005C55] border border-[#005C55]/20 text-xs font-bold">
                         <Sparkles class="w-4 h-4" />
-                        BSDental v4 — Todos los Módulos Construidos y Verificados
+                        BSDental — Todos los Módulos Construidos y Verificados
                     </div>
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-[#131B2E] tracking-tight leading-tight">
                         Sistema Clínico & ERP Odontológico de Alta Precisión
@@ -217,7 +217,7 @@ const modules = [
 
         <!-- Footer -->
         <footer class="bg-white border-t border-[#E2E8F0] py-4 text-center text-xs text-[#505F76] font-medium">
-            <p>BSDental v4 &copy; BSolutions — Plataforma Odontológica Multi-Tenant de Alta Precisión.</p>
+            <p>BSDental &copy; BSolutions — Plataforma Odontológica Multi-Tenant de Alta Precisión.</p>
         </footer>
     </div>
 </template>

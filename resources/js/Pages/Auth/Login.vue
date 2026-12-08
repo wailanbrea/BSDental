@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, useForm } from '@inertiajs/vue3'
 import { ref } from 'vue'
-import { 
-    Stethoscope, 
-    Mail, 
-    Lock, 
-    Eye, 
-    EyeOff, 
-    ArrowRight, 
-    AlertCircle 
+import {
+    AlertCircle,
+    ArrowRight,
+    ClipboardList,
+    Eye,
+    EyeOff,
+    Images,
+    Lock,
+    Mail,
+    ShieldCheck,
 } from 'lucide-vue-next'
 
 interface Props {
@@ -16,7 +18,7 @@ interface Props {
     clinic?: {
         name: string
         trade_name: string
-    }
+    } | null
 }
 
 defineProps<Props>()
@@ -36,93 +38,175 @@ const submit = () => {
         },
     })
 }
+
+const highlights = [
+    {
+        icon: ClipboardList,
+        title: 'Historia Clínica 360° y Odontograma FDI',
+    },
+    {
+        icon: Images,
+        title: 'Galería Fotográfica y Radiografías',
+    },
+    {
+        icon: ShieldCheck,
+        title: 'Entorno Privado Aislado por Clínica',
+    },
+]
 </script>
 
 <template>
     <Head :title="`${clinic?.trade_name ?? 'BSDental'} — Acceso al sistema`" />
 
-    <div class="bg-[#F2F3FF] min-h-screen flex items-center justify-center p-4 sm:p-6 font-sans antialiased selection:bg-[#005C55] selection:text-white">
-        <div class="w-full max-w-md bg-white border border-[#BDC9C6] rounded-2xl shadow-[0px_4px_12px_rgba(15,23,42,0.08)] overflow-hidden">
-            <!-- Header section -->
-            <div class="p-8 flex flex-col items-center border-b border-[#E2E8F0] bg-[#FAF8FF]">
-                <div class="w-16 h-16 bg-[#0F766E] text-white rounded-full flex items-center justify-center mb-4 shadow-sm">
-                    <Stethoscope class="w-8 h-8 text-[#A3FAEF]" />
-                </div>
-                <h1 class="text-2xl font-bold text-[#005C55] tracking-tight">BSDental v4</h1>
-                <p class="text-sm font-medium text-[#505F76] mt-1 text-center">
-                    {{ clinic?.trade_name ? `${clinic.trade_name} • Acceso al sistema` : 'Acceso al sistema clínico' }}
-                </p>
+    <div class="grid min-h-dvh grid-cols-1 bg-[#F8FAFC] font-sans antialiased selection:bg-[#005C55] selection:text-white lg:grid-cols-2">
+        <!-- Left Brand Panel (Desktop) -->
+        <aside class="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-[#005C55] via-[#044540] to-[#052E2B] p-12 text-white lg:flex xl:p-16">
+            <!-- Subtle geometric architectural accent -->
+            <div class="pointer-events-none absolute inset-0 opacity-20" aria-hidden="true">
+                <div class="absolute -right-24 -top-24 h-96 w-96 rounded-full bg-[#34D399]/25 blur-3xl"></div>
+                <div class="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-[#14B8A6]/20 blur-3xl"></div>
+                <div class="absolute right-12 top-24 h-72 w-72 rounded-3xl border border-white/15"></div>
+                <div class="absolute right-24 top-36 h-72 w-72 rounded-3xl border border-white/10"></div>
             </div>
 
-            <!-- Form section -->
-            <div class="p-8">
-                <div v-if="status" class="mb-5 text-xs font-medium text-emerald-800 bg-emerald-50 p-3 rounded-lg border border-emerald-200">
+            <!-- Brand Logo -->
+            <div class="relative z-10 flex items-center gap-3">
+                <div class="grid h-11 w-11 place-items-center rounded-xl bg-white/10 ring-1 ring-white/20 backdrop-blur-xs">
+                    <svg class="h-6 w-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M7.5 3.5C5.2 3.5 3.5 5.4 3.5 8c0 2.6 1.2 4.6 1.9 7.2.6 2.1 1.2 5.3 2.8 5.3 1.2 0 1.7-2.2 2.3-4.1.3-.9.8-1.4 1.5-1.4s1.2.5 1.5 1.4c.6 1.9 1.1 4.1 2.3 4.1 1.6 0 2.2-3.2 2.8-5.3.7-2.6 1.9-4.6 1.9-7.2 0-2.6-1.7-4.5-4-4.5-1.7 0-2.9.9-4.5.9s-2.8-.9-4.5-.9Z" />
+                    </svg>
+                </div>
+                <span class="text-2xl font-bold tracking-tight text-white">BSDental</span>
+            </div>
+
+            <!-- Hero Copy & Glassmorphism Highlights -->
+            <div class="relative z-10 my-auto max-w-lg py-10">
+                <h1 class="text-4xl font-bold leading-tight tracking-tight text-white xl:text-[2.65rem]">
+                    Gestión odontológica de alta precisión
+                </h1>
+                <p class="mt-4 text-base leading-relaxed text-teal-100/85">
+                    Control integral de pacientes, diagnósticos e imágenes clínicas en un solo lugar.
+                </p>
+
+                <ul class="mt-9 space-y-3.5">
+                    <li
+                        v-for="item in highlights"
+                        :key="item.title"
+                        class="flex items-center gap-4 rounded-xl border border-white/15 bg-white/[0.07] px-4 py-3.5 backdrop-blur-sm"
+                    >
+                        <div class="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-white/15 bg-white/10 text-teal-100">
+                            <component :is="item.icon" class="h-5 w-5" />
+                        </div>
+                        <span class="text-sm font-medium text-white/95">{{ item.title }}</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Footer Brand -->
+            <p class="relative z-10 text-xs font-medium tracking-wide text-teal-100/65">
+                BSolutions · Plataforma Clínica SaaS
+            </p>
+        </aside>
+
+        <!-- Right Form Panel -->
+        <main class="flex flex-col justify-between bg-[#F8FAFC] px-6 py-8 sm:px-10 lg:px-16">
+            <!-- Mobile / Tablet Compact Brand Header -->
+            <div class="flex items-center justify-center gap-2.5 pt-2 lg:hidden">
+                <div class="grid h-10 w-10 place-items-center rounded-xl bg-[#005C55] text-white shadow-xs">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M7.5 3.5C5.2 3.5 3.5 5.4 3.5 8c0 2.6 1.2 4.6 1.9 7.2.6 2.1 1.2 5.3 2.8 5.3 1.2 0 1.7-2.2 2.3-4.1.3-.9.8-1.4 1.5-1.4s1.2.5 1.5 1.4c.6 1.9 1.1 4.1 2.3 4.1 1.6 0 2.2-3.2 2.8-5.3.7-2.6 1.9-4.6 1.9-7.2 0-2.6-1.7-4.5-4-4.5-1.7 0-2.9.9-4.5.9s-2.8-.9-4.5-.9Z" />
+                    </svg>
+                </div>
+                <span class="text-xl font-bold tracking-tight text-[#005C55]">BSDental</span>
+            </div>
+
+            <!-- Centered Login Form -->
+            <div class="mx-auto my-auto w-full max-w-[400px] py-8">
+                <div class="text-center">
+                    <span
+                        v-if="clinic?.trade_name"
+                        class="mb-3 inline-flex items-center rounded-full border border-[#005C55]/20 bg-[#005C55]/8 px-3 py-1 text-xs font-semibold text-[#005C55]"
+                    >
+                        {{ clinic.trade_name }}
+                    </span>
+                    <h2 class="text-3xl font-bold tracking-tight text-[#131B2E]">Iniciar sesión</h2>
+                    <p class="mt-2 text-sm text-[#505F76]">
+                        Ingresa tus credenciales para acceder a tu clínica
+                    </p>
+                </div>
+
+                <div v-if="status" class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
                     {{ status }}
                 </div>
 
-                <div v-if="form.errors.email" class="mb-5 text-xs font-medium text-rose-800 bg-rose-50 p-3 rounded-lg border border-rose-200 flex items-center gap-2">
-                    <AlertCircle class="w-4 h-4 text-rose-600 shrink-0" />
+                <div v-if="form.errors.email" class="mt-6 flex items-center gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-800">
+                    <AlertCircle class="h-4 w-4 shrink-0 text-rose-600" />
                     <span>{{ form.errors.email }}</span>
                 </div>
 
-                <form class="space-y-5" @submit.prevent="submit">
+                <form class="mt-8 space-y-5" @submit.prevent="submit">
                     <!-- Email field -->
-                    <div class="flex flex-col space-y-1.5">
-                        <label class="font-label-caps text-[#3E4947]" for="email">Correo Electrónico</label>
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-medium text-[#131B2E]" for="email">
+                            Correo electrónico
+                        </label>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#505F76]">
-                                <Mail class="w-4 h-4" />
+                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#64748B]">
+                                <Mail class="h-4 w-4" />
                             </div>
-                            <input 
+                            <input
                                 id="email"
                                 v-model="form.email"
                                 type="email"
                                 required
                                 autofocus
-                                autocomplete="username"
-                                placeholder="usuario@bsdental.com"
-                                class="w-full pl-10 pr-3.5 py-2.5 bg-white border border-[#BDC9C6] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005C55] focus:border-[#005C55] text-sm text-[#131B2E] transition-colors"
+                                autocomplete="email"
+                                placeholder="doctor@clinica.com"
+                                class="h-11 w-full rounded-xl border border-[#CBD5E1] bg-white pl-10 pr-3.5 text-sm text-[#131B2E] placeholder:text-[#94A3B8] transition focus:border-[#005C55] focus:outline-none focus:ring-2 focus:ring-[#005C55]/20"
                             />
                         </div>
                     </div>
 
                     <!-- Password field -->
-                    <div class="flex flex-col space-y-1.5">
-                        <label class="font-label-caps text-[#3E4947]" for="password">Contraseña</label>
+                    <div class="space-y-1.5">
+                        <label class="block text-sm font-medium text-[#131B2E]" for="password">
+                            Contraseña
+                        </label>
                         <div class="relative">
-                            <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#505F76]">
-                                <Lock class="w-4 h-4" />
+                            <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[#64748B]">
+                                <Lock class="h-4 w-4" />
                             </div>
-                            <input 
+                            <input
                                 id="password"
                                 v-model="form.password"
                                 :type="showPassword ? 'text' : 'password'"
                                 required
                                 autocomplete="current-password"
                                 placeholder="••••••••••••"
-                                class="w-full pl-10 pr-10 py-2.5 bg-white border border-[#BDC9C6] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#005C55] focus:border-[#005C55] text-sm text-[#131B2E] transition-colors font-mono"
+                                class="h-11 w-full rounded-xl border border-[#CBD5E1] bg-white pl-10 pr-11 text-sm text-[#131B2E] placeholder:text-[#94A3B8] transition focus:border-[#005C55] focus:outline-none focus:ring-2 focus:ring-[#005C55]/20"
                             />
-                            <button 
+                            <button
                                 type="button"
-                                class="absolute inset-y-0 right-0 pr-3.5 flex items-center text-[#505F76] hover:text-[#005C55] transition-colors focus:outline-none"
+                                class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-[#64748B] transition hover:text-[#005C55] focus:outline-none"
+                                :aria-label="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
                                 @click="showPassword = !showPassword"
                             >
-                                <EyeOff v-if="showPassword" class="w-4 h-4" />
-                                <Eye v-else class="w-4 h-4" />
+                                <EyeOff v-if="showPassword" class="h-4 w-4" />
+                                <Eye v-else class="h-4 w-4" />
                             </button>
                         </div>
                     </div>
 
                     <!-- Remember & Forgot Password -->
-                    <div class="flex items-center justify-between pt-1">
-                        <label class="flex items-center cursor-pointer select-none">
-                            <input 
+                    <div class="flex items-center justify-between pt-0.5">
+                        <label class="flex cursor-pointer select-none items-center gap-2">
+                            <input
                                 id="remember"
                                 v-model="form.remember"
                                 type="checkbox"
-                                class="w-4 h-4 text-[#005C55] bg-white border-[#BDC9C6] rounded focus:ring-[#005C55]"
+                                class="h-4 w-4 rounded border-[#CBD5E1] text-[#005C55] accent-[#005C55] focus:ring-[#005C55]"
                             />
-                            <span class="ml-2 text-xs font-medium text-[#505F76]">Recordarme</span>
+                            <span class="text-xs font-medium text-[#475569]">Recordarme</span>
                         </label>
                         <Link href="forgot-password" class="text-xs font-semibold text-[#005C55] hover:underline">
                             ¿Olvidaste tu contraseña?
@@ -130,25 +214,29 @@ const submit = () => {
                     </div>
 
                     <!-- Submit Button -->
-                    <div class="pt-2">
-                        <button 
+                    <div class="pt-1">
+                        <button
                             type="submit"
                             :disabled="form.processing"
-                            class="w-full bg-[#005C55] text-white font-semibold text-sm py-3 rounded-lg hover:bg-[#00504A] active:bg-[#80D5CB] transition-colors flex justify-center items-center gap-2 shadow-[0px_2px_4px_rgba(0,0,0,0.1)] focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#005C55] disabled:opacity-50"
+                            class="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#005C55] text-sm font-semibold text-white shadow-[0_4px_12px_rgba(0,92,85,0.22)] transition hover:bg-[#004C47] focus:outline-none focus:ring-2 focus:ring-[#005C55] focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            <span>{{ form.processing ? 'Accediendo...' : 'Iniciar sesión' }}</span>
-                            <ArrowRight class="w-4 h-4" />
+                            <span>{{ form.processing ? 'Accediendo…' : 'Iniciar sesión' }}</span>
+                            <ArrowRight class="h-4 w-4" />
                         </button>
                     </div>
                 </form>
-            </div>
 
-            <!-- Footer Section -->
-            <div class="p-4 bg-[#FAF8FF] text-center border-t border-[#E2E8F0]">
-                <p class="text-xs font-medium text-[#505F76]">
-                    Plataforma Clínica Segura • Tenancy Isolation
+                <!-- Security Note -->
+                <p class="mt-6 flex items-center justify-center gap-1.5 text-xs text-[#64748B]">
+                    <ShieldCheck class="h-4 w-4 text-[#005C55]" />
+                    <span>Conexión segura · Datos aislados por clínica</span>
                 </p>
             </div>
-        </div>
+
+            <!-- Mobile Footer -->
+            <p class="text-center text-xs text-[#94A3B8] lg:hidden">
+                BSolutions · Plataforma Clínica SaaS
+            </p>
+        </main>
     </div>
 </template>

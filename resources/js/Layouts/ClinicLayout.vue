@@ -191,7 +191,7 @@ function notificationTone(severity: 'info' | 'success' | 'warning' | 'critical')
                     <Stethoscope class="w-5 h-5" />
                 </div>
                 <div>
-                    <h1 class="text-lg font-bold text-primary tracking-tight leading-none">BSDental v4</h1>
+                    <h1 class="text-lg font-bold text-primary tracking-tight leading-none">BSDental</h1>
                     <p class="text-[11px] font-semibold text-[#505F76] uppercase tracking-wider mt-1">Clinical Platform</p>
                 </div>
             </div>
