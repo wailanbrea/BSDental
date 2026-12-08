@@ -108,11 +108,13 @@ class QuoteItem extends Model
         return $this->belongsTo(ClinicalPlanItem::class);
     }
 
+    /** @return BelongsTo<OdontogramEntry, $this> */
     public function odontogramEntry(): BelongsTo
     {
         return $this->belongsTo(OdontogramEntry::class);
     }
 
+    /** @return HasOne<TreatmentPlanItem, $this> */
     public function treatmentPlanItem(): HasOne
     {
         return $this->hasOne(TreatmentPlanItem::class);

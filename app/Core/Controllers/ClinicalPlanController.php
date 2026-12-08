@@ -86,6 +86,11 @@ class ClinicalPlanController extends Controller
             'item_count' => count($validated['items']),
         ]);
 
+        if ($validated['return_to_odontogram'] ?? false) {
+            return redirect()->route('clinic.odontogram.show', $plan->patient_id)
+                ->with('success', 'Tratamiento indicado en el plan clínico.');
+        }
+
         return redirect()->route('clinic.clinical_plans.show', $plan->id)
             ->with('success', 'Plan clínico creado. Puedes cotizar solo los procedimientos seleccionados.');
     }
@@ -177,11 +182,12 @@ class ClinicalPlanController extends Controller
     private function planRules(): array
     {
         return [
+            'return_to_odontogram' => ['sometimes', 'boolean'],
             'clinical_diagnosis_id' => ['nullable', 'uuid'],
             'title' => ['required', 'string', 'max:255'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'items' => ['required', 'array', 'min:1'],
-            'items.*.procedure_id' => ['required', 'uuid', 'exists:tenant.procedures,id'],
+            'items.*.procedure_id' => ['required', 'uuid', Rule::exists('tenant.procedures', 'id')->where('is_active', true)],
             'items.*.tooth_number' => ['nullable', 'integer', Rule::in($this->validFdiToothNumbers())],
             'items.*.surface' => ['nullable', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
             'items.*.quantity' => ['required', 'integer', 'min:1', 'max:99'],

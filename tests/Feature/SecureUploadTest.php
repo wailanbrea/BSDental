@@ -35,11 +35,13 @@ test('secure upload service stores valid image with randomized uuid in private t
 
     $result = $this->service->store($file, 'radiographies');
 
-    expect($result['mime_type'])->toBe('image/png')
-        ->and($result['filename'])->toMatch('/^[0-9a-f\-]{36}\.png$/')
+    $extension = function_exists('imagewebp') ? 'webp' : 'jpg';
+    expect($result['mime_type'])->toBe($extension === 'webp' ? 'image/webp' : 'image/jpeg')
+        ->and($result['filename'])->toMatch('/^[0-9a-f\-]{36}\.'.$extension.'$/')
         ->and($result['stored_path'])->toContain("tenants/{$this->tenant->id}/uploads/radiographies/");
 
     Storage::disk('local')->assertExists("tenants/{$this->tenant->id}/uploads/radiographies/{$result['filename']}");
+    expect(getimagesizefromstring(Storage::disk('local')->get($result['stored_path']))['mime'])->toBe($result['mime_type']);
 });
 
 test('secure upload service rejects executable disguised as image or unpermitted mime type', function () {

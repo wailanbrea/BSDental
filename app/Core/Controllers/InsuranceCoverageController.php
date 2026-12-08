@@ -24,6 +24,7 @@ class InsuranceCoverageController extends Controller
     public function storeProvider(Request $request): RedirectResponse
     {
         InsuranceProvider::create($request->validate(['name' => ['required', 'string', 'max:255', 'unique:tenant.insurance_providers,name'], 'code' => ['nullable', 'string', 'max:50']]) + ['is_active' => true]);
+
         return back()->with('success', 'ARS contratada registrada.');
     }
 
@@ -36,6 +37,7 @@ class InsuranceCoverageController extends Controller
             'coverage_limit' => ['nullable', 'numeric', 'min:0'],
         ]);
         InsuranceProcedureCoverage::updateOrCreate(['insurance_provider_id' => $data['insurance_provider_id'], 'procedure_id' => $data['procedure_id']], $data);
+
         return back()->with('success', 'Cobertura actualizada.');
     }
 }

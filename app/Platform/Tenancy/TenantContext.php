@@ -7,6 +7,16 @@ use App\Platform\Tenancy\Models\Tenant;
 
 class TenantContext
 {
+    public function isSharedPortalHost(string $host): bool
+    {
+        return in_array(strtolower(trim($host)), array_filter([
+            'localhost',
+            '127.0.0.1',
+            'bsdental.bsolutions.dev',
+            strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)),
+        ]), true);
+    }
+
     /**
      * Get the currently active tenant, or null if not set.
      */

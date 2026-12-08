@@ -59,6 +59,12 @@ class OdontogramService
                 'notes' => $entry->notes,
             ];
 
+            // A pending procedure is history and an indication, not a change to dental anatomy.
+            if (in_array($entry->lifecycle_state, ['planned', 'approved'], true)
+                && ! in_array($entry->condition, ['caries', 'fracture', 'healthy'], true)) {
+                continue;
+            }
+
             foreach ($surfaces as $surface) {
                 if ($surface === 'all') {
                     continue;

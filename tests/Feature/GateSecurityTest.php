@@ -95,12 +95,13 @@ test('[GATE SEC] Holistic verification of ASVS 5.0 Level 2 baseline security con
     $validImage = UploadedFile::fake()->image('radiografia.png', 400, 400);
     $uploadResult = $uploadService->store($validImage, 'clinical_scans');
 
-    expect($uploadResult['mime_type'])->toBe('image/png')
-        ->and($uploadResult['filename'])->toMatch('/^[0-9a-f\-]{36}\.png$/');
+    $extension = function_exists('imagewebp') ? 'webp' : 'jpg';
+    expect($uploadResult['mime_type'])->toBe($extension === 'webp' ? 'image/webp' : 'image/jpeg')
+        ->and($uploadResult['filename'])->toMatch('/^[0-9a-f\-]{36}\.'.$extension.'$/');
     Storage::disk('local')->assertExists("tenants/{$this->tenant->id}/uploads/clinical_scans/{$uploadResult['filename']}");
 
     // 4. Executable / Malicious script upload rejection
-    $script = UploadedFile::fake()->createWithContent('exploit.php', '<?php system($_GET["c"]); ?>');
+    $script = UploadedFile::fake()->createWithContent('script.png', '<?php echo "fixture"; ?>');
     expect(fn () => $uploadService->store($script, 'clinical_scans'))
-        ->toThrow(InvalidArgumentException::class);
+        ->toThrow(InvalidArgumentException::class, 'Tipo de archivo no permitido');
 });

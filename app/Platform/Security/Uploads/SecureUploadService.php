@@ -80,6 +80,9 @@ class SecureUploadService
 
         // 3. Inspect real MIME type via magic bytes
         $realPath = $file->getRealPath();
+        if ($realPath === false) {
+            throw new InvalidArgumentException('No se pudo leer el contenido del archivo.');
+        }
         $realMime = $this->detectRealMimeType($realPath);
 
         if (! array_key_exists($realMime, self::ALLOWED_MIME_TYPES)) {
@@ -303,8 +306,11 @@ class SecureUploadService
     protected function detectRealMimeType(string $realPath): string
     {
         $finfo = new finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($realPath);
+        $mime = @$finfo->file($realPath);
+        if ($mime === false || $mime === '') {
+            throw new InvalidArgumentException('No se pudo identificar el tipo de archivo.');
+        }
 
-        return $mime ?: 'application/octet-stream';
+        return $mime;
     }
 }

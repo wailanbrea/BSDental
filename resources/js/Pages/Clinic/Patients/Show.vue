@@ -610,7 +610,9 @@ onUnmounted(() => {
                                 </button>
                             </div>
                         </div>
-                        <p v-if="fileForm.errors.files || fileForm.errors.file" class="text-xs font-semibold text-[#B42318]">{{ fileForm.errors.files || fileForm.errors.file }}</p>
+                        <template v-for="(error, field) in fileForm.errors" :key="field">
+                            <p v-if="['file', 'files'].includes(field) || field.startsWith('files.')" class="text-xs font-semibold text-[#B42318]">{{ error }}</p>
+                        </template>
                     </form>
 
                     <div class="flex flex-wrap gap-2">

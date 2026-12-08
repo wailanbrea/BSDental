@@ -2,14 +2,15 @@
 
 namespace App\Core\Controllers;
 
-use App\Http\Controllers\Controller;
 use App\Core\Support\ClinicTheme;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Validation\Rule;
+use App\Http\Controllers\Controller;
 use App\Platform\Security\AuditLogger;
+use App\Platform\Tenancy\Models\ClinicProfile;
 use App\Platform\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -71,7 +72,7 @@ class ClinicSettingsController extends Controller
         $tenant->settings = $settings;
         $tenant->save();
 
-        \App\Platform\Tenancy\Models\ClinicProfile::query()->update([
+        ClinicProfile::query()->update([
             'currency' => $validated['currency'],
             'timezone' => $validated['timezone'],
         ]);

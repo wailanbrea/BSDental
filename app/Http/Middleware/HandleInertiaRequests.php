@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Core\Models\UserNotification;
+use App\Core\Support\ClinicTheme;
 use App\Platform\Tenancy\Models\ClinicProfile;
 use App\Platform\Tenancy\TenantContext;
 use Illuminate\Http\Request;
@@ -66,7 +67,7 @@ class HandleInertiaRequests extends Middleware
                 },
             ],
             'appearance' => fn (): array => [
-                'theme' => \App\Core\Support\ClinicTheme::normalize(
+                'theme' => ClinicTheme::normalize(
                     app(TenantContext::class)->current()?->settings['theme'] ?? null
                 ),
             ],
@@ -85,7 +86,7 @@ class HandleInertiaRequests extends Middleware
                         'name' => $profile !== null ? $profile->clinic_name : $tenant->name,
                         'trade_name' => $profile?->trade_name,
                         'currency' => $tenant->settings['currency'] ?? $profile?->currency ?? 'DOP',
-                        'theme' => \App\Core\Support\ClinicTheme::normalize($tenant->settings['theme'] ?? null),
+                        'theme' => ClinicTheme::normalize($tenant->settings['theme'] ?? null),
                     ];
                 });
             },

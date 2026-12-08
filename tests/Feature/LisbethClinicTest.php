@@ -5,6 +5,8 @@ use App\Platform\Plans\Models\Plan;
 use App\Platform\Provisioning\TenantProvisioningPipeline;
 use App\Platform\Tenancy\Models\Tenant;
 use App\Platform\Tenancy\TenantContext;
+use Inertia\Testing\AssertableInertia;
+use Spatie\Permission\PermissionRegistrar;
 
 beforeEach(function () {
     $plan = Plan::create([
@@ -48,12 +50,12 @@ it('logs in to Lisbeth clinic and switches tenant with 0 patients', function () 
 
     $response->assertRedirect();
     $this->assertAuthenticated('web');
-    
+
     // Check that active_tenant_id in session is dralisbeth
     expect(session('active_tenant_id'))->toBe($tenant->id);
 
     // Now visit /patients as Lisbeth with cookie
-    app(\Spatie\Permission\PermissionRegistrar::class)->forgetCachedPermissions();
+    app(PermissionRegistrar::class)->forgetCachedPermissions();
     $context = app(TenantContext::class);
     $context->makeCurrent($tenant);
     $user = $context->execute($tenant, fn () => User::where('email', 'lisbethalmanzar@bsdental.com')->firstOrFail());
@@ -64,7 +66,7 @@ it('logs in to Lisbeth clinic and switches tenant with 0 patients', function () 
         dump($patientsResponse->content());
     }
     $patientsResponse->assertOk();
-    $patientsResponse->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+    $patientsResponse->assertInertia(fn (AssertableInertia $page) => $page
         ->component('Clinic/Patients/Index')
         ->has('patients.data', 0)
     );

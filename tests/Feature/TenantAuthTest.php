@@ -183,6 +183,19 @@ test('tenant credentials on Tenant A do not work on Tenant B', function () {
     expect(Auth::guard('web')->check())->toBeFalse();
 });
 
+test('the shared portal can resolve a clinic by email when no clinic is selected', function () {
+    $this->post('http://localhost/login', [
+        'email' => 'no-existe@example.test',
+        'password' => 'SecretClinicPass123!',
+    ])->assertSessionHasErrors('email');
+
+    $this->post('http://localhost/login', [
+        'email' => 'carlos@alfadental.com',
+        'password' => 'SecretClinicPass123!',
+    ])->assertRedirect(route('clinic.dashboard'))
+        ->assertSessionHas('active_tenant_id', $this->tenantA->id);
+});
+
 test('inactive or locked tenant user is rejected with 403', function () {
     $context = app(TenantContext::class);
 

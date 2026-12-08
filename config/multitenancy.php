@@ -1,6 +1,7 @@
 <?php
 
 use App\Platform\Tenancy\Models\Tenant;
+use App\Platform\Tenancy\Tasks\SwitchTenantPermissionTask;
 use App\Platform\Tenancy\TenantFinder\DomainTenantFinder;
 use Illuminate\Broadcasting\BroadcastEvent;
 use Illuminate\Events\CallQueuedListener;
@@ -33,7 +34,7 @@ return [
      */
     'switch_tenant_tasks' => [
         SwitchTenantDatabaseTask::class,
-        \App\Platform\Tenancy\Tasks\SwitchTenantPermissionTask::class,
+        SwitchTenantPermissionTask::class,
     ],
 
     /*

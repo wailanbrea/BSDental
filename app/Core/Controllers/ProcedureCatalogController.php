@@ -2,9 +2,9 @@
 
 namespace App\Core\Controllers;
 
+use App\Core\Models\InsuranceProcedureCoverage;
 use App\Core\Models\Procedure;
 use App\Core\Models\ProcedureCategory;
-use App\Core\Models\InsuranceProcedureCoverage;
 use App\Http\Controllers\Controller;
 use App\Platform\Security\AuditLogger;
 use Illuminate\Http\RedirectResponse;
@@ -41,10 +41,12 @@ class ProcedureCatalogController extends Controller
         $procedure = DB::connection('tenant')->transaction(function () use ($validated): Procedure {
             $procedure = Procedure::create($this->procedureData($validated) + ['is_active' => true]);
             $this->syncCoverages($procedure, $validated['coverages'] ?? []);
+
             return $procedure;
         });
 
         $this->auditLogger->logTenant('procedure.created', 'Procedure', $procedure->id, ['name' => $procedure->name, 'price' => $procedure->price]);
+
         return back()->with('success', 'Procedimiento y coberturas registrados.');
     }
 
@@ -57,6 +59,7 @@ class ProcedureCatalogController extends Controller
             $this->syncCoverages($procedure, $validated['coverages'] ?? []);
         });
         $this->auditLogger->logTenant('procedure.updated', 'Procedure', $procedure->id, ['name' => $procedure->name, 'price' => $procedure->price]);
+
         return back()->with('success', 'Procedimiento actualizado.');
     }
 
@@ -65,6 +68,7 @@ class ProcedureCatalogController extends Controller
         $procedure = Procedure::findOrFail($id);
         $procedure->delete();
         $this->auditLogger->logTenant('procedure.deleted', 'Procedure', $procedure->id, ['name' => $procedure->name]);
+
         return back()->with('success', 'Procedimiento eliminado del catálogo.');
     }
 
@@ -107,7 +111,9 @@ class ProcedureCatalogController extends Controller
     {
         $procedure->coverages()->delete();
         foreach ($coverages as $coverage) {
-            if ((float) $coverage['coverage_percentage'] <= 0) continue;
+            if ((float) $coverage['coverage_percentage'] <= 0) {
+                continue;
+            }
             InsuranceProcedureCoverage::create($coverage + ['procedure_id' => $procedure->id]);
         }
     }

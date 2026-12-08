@@ -190,8 +190,9 @@ test('[GATE PAT] Comprehensive patient lifecycle: creation, anamnesis, duplicate
             ->missing('patient.files.0.filename')
             ->missing('patient.files.0.stored_path'));
 
+    $optimizedMime = function_exists('imagewebp') ? 'image/webp' : 'image/jpeg';
     $viewFileResponse = $this->get("http://pacientes.bsdental.test/patient-files/{$patientFile->id}/view");
-    $viewFileResponse->assertOk()->assertHeader('content-type', 'image/png');
+    $viewFileResponse->assertOk()->assertHeader('content-type', $optimizedMime);
     expect($viewFileResponse->headers->get('content-disposition'))->toContain('inline');
 
     $downloadResponse = $this->get("http://pacientes.bsdental.test/patient-files/{$patientFile->id}/download");
@@ -214,7 +215,7 @@ test('[GATE PAT] Comprehensive patient lifecycle: creation, anamnesis, duplicate
     $context->makeCurrent($this->tenant);
     $profilePhoto = $patient->profilePhoto()->firstOrFail();
     expect($profilePhoto->category)->toBe('profile_photo')
-        ->and($profilePhoto->mime_type)->toBe('image/png');
+        ->and($profilePhoto->mime_type)->toBe($optimizedMime);
 
     $this->post("http://pacientes.bsdental.test/patients/{$patient->id}/files", [
         'category' => 'profile_photo',

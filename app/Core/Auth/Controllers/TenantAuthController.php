@@ -5,6 +5,7 @@ namespace App\Core\Auth\Controllers;
 use App\Core\Auth\Models\User;
 use App\Http\Controllers\Controller;
 use App\Platform\Tenancy\Models\ClinicProfile;
+use App\Platform\Tenancy\Models\Tenant;
 use App\Platform\Tenancy\TenantContext;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,17 +23,9 @@ class TenantAuthController extends Controller
      */
     public function showLogin(Request $request, TenantContext $context): Response
     {
-        $host = strtolower(trim($request->getHost()));
-        $sharedPortalHosts = array_filter([
-            'localhost',
-            '127.0.0.1',
-            'bsdental.bsolutions.dev',
-            strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)),
-        ]);
-
         // On the shared SaaS portal, keep the login page brand-neutral so no specific
         // clinic's name leaks before authentication. Dedicated subdomains keep clinic branding.
-        if (in_array($host, $sharedPortalHosts, true)) {
+        if ($context->isSharedPortalHost($request->getHost())) {
             return Inertia::render('Auth/Login', [
                 'status' => session('status'),
                 'clinic' => null,
@@ -85,28 +78,17 @@ class TenantAuthController extends Controller
 
         $currentTenant = $context->current();
 
-        // If user is not found in the currently resolved tenant, search other active tenants
-        $targetTenant = $currentTenant;
-        if ($currentTenant !== null) {
-            $userExists = $context->execute($currentTenant, fn () => User::where('email', $normalizedEmail)->exists());
-            if (! $userExists) {
-                $targetTenant = null;
-            }
-        }
-
-        if ($targetTenant === null) {
-            $allTenants = \App\Platform\Tenancy\Models\Tenant::where('status', 'active')->get();
+        // Tenant discovery by email is exclusive to the shared portal.
+        if ($context->isSharedPortalHost($request->getHost())
+            && ($currentTenant === null || ! User::where('email', $normalizedEmail)->exists())) {
+            $allTenants = Tenant::where('status', 'active')->get();
             foreach ($allTenants as $t) {
                 if ($context->execute($t, fn () => User::where('email', $normalizedEmail)->exists())) {
-                    $targetTenant = $t;
+                    $context->makeCurrent($t);
+                    $currentTenant = $t;
                     break;
                 }
             }
-        }
-
-        if ($targetTenant !== null && $targetTenant->id !== $currentTenant?->id) {
-            $context->makeCurrent($targetTenant);
-            $currentTenant = $targetTenant;
         }
 
         $tenantId = $currentTenant !== null ? $currentTenant->id : 'global';
@@ -128,7 +110,7 @@ class TenantAuthController extends Controller
         ];
         $remember = $request->boolean('remember');
 
-        if (! Auth::guard('web')->attempt($credentials, $remember)) {
+        if ($currentTenant === null || ! Auth::guard('web')->attempt($credentials, $remember)) {
             RateLimiter::hit($throttleKey);
 
             throw ValidationException::withMessages([

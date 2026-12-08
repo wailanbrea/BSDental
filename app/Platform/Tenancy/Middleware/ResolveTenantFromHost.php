@@ -27,14 +27,7 @@ class ResolveTenantFromHost
 
         // Only honor the bsdental_tenant cookie on shared portal / local hosts;
         // dedicated tenant subdomains always resolve strictly by their own domain.
-        $sharedPortalHosts = array_filter([
-            'localhost',
-            '127.0.0.1',
-            'bsdental.bsolutions.dev',
-            strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)),
-        ]);
-
-        if (in_array($host, $sharedPortalHosts, true)) {
+        if ($this->tenantContext->isSharedPortalHost($host)) {
             $cookieVal = $request->cookies->get('bsdental_tenant');
             if (! empty($cookieVal)) {
                 $tenant = Tenant::query()

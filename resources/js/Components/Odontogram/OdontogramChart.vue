@@ -11,6 +11,8 @@ interface ConditionSummary {
   condition: string
   surface: string
   surfaces?: string[]
+  supersedes_entry_id?: string | null
+  verification_status?: string
   lifecycle_state: string
   recorded_at: string
   notes: string | null
@@ -61,7 +63,7 @@ const props = defineProps<{
   selectedSurfaces?: SurfaceKey[]
   selectedSurfacesByTooth?: Partial<Record<number, SurfaceKey[]>>
   periodontalByTooth?: Record<number, PeriodontalSummary>
-  treatmentStatusByTooth?: Record<number, 'planned' | 'approved' | 'completed'>
+  treatmentStatusByTooth?: Record<number, { indicated?: boolean; performed?: boolean }>
 }>()
 
 const emit = defineEmits<{
@@ -201,7 +203,11 @@ function stateFor(tooth: number): ToothData | undefined {
 }
 function latestEntry(tooth: number): ConditionSummary | undefined {
   const conditions = stateFor(tooth)?.conditions ?? []
-  return conditions[conditions.length - 1]
+  return [...conditions].reverse().find((entry) => !isPendingProcedure(entry))
+}
+function isPendingProcedure(entry: Pick<ConditionSummary, 'condition' | 'lifecycle_state'>): boolean {
+  const condition = normalizedCondition(entry.condition)
+  return !['caries', 'fracture', 'healthy'].includes(condition) && ['planned', 'approved'].includes(entry.lifecycle_state)
 }
 function normalizedCondition(value?: string): ConditionKey {
   const aliases: Record<string, ConditionKey> = {
@@ -303,14 +309,27 @@ function ariaLabel(tooth: number): string {
   const condition = conditionLabels[conditionFor(tooth)]
   const normalized = normalizedSurface(entry?.surface)
   const surface = normalized !== 'all' ? `, superficie ${surfaceLabels[normalized]}` : ''
-  const treatment = props.treatmentStatusByTooth?.[tooth]
-  const treatmentText = treatment ? `, tratamiento ${lifecycleLabels[treatment].toLowerCase()}` : ''
+  const treatmentText = treatmentLabels(tooth).map((label) => `, tratamiento ${label.toLowerCase()}`).join('')
   return `Pieza FDI ${tooth}, ${condition}${surface}${treatmentText}${isToothSelected(tooth) ? ', seleccionada' : ''}`
 }
 
-function treatmentColor(tooth: number): string {
-  const status = props.treatmentStatusByTooth?.[tooth]
-  return status === 'completed' ? '#039855' : status === 'approved' ? '#1570EF' : '#F79009'
+function treatmentStatus(tooth: number) {
+  const status = { ...props.treatmentStatusByTooth?.[tooth] }
+  const entries = stateFor(tooth)?.conditions ?? []
+  const superseded = new Set(entries.map((entry) => entry.supersedes_entry_id))
+  const completed = entries.filter((entry) => entry.lifecycle_state === 'completed' && !superseded.has(entry.id) && !['refuted', 'entered_in_error'].includes(entry.verification_status ?? ''))
+  status.performed ||= completed.some((entry) => !['caries', 'fracture', 'healthy'].includes(normalizedCondition(entry.condition)))
+  status.indicated ||= entries.some((entry) => isPendingProcedure(entry) && !superseded.has(entry.id)
+    && !['refuted', 'entered_in_error'].includes(entry.verification_status ?? '')
+    && !completed.some((done) => normalizedCondition(done.condition) === normalizedCondition(entry.condition)
+      && done.recorded_at >= entry.recorded_at
+      && surfacesForEntry(entry).every((surface) => surfacesForEntry(done).some((value) => value === 'all' || value === surface))))
+  return status
+}
+
+function treatmentLabels(tooth: number): string[] {
+  const status = treatmentStatus(tooth)
+  return [...(status.indicated ? ['Indicado / pendiente'] : []), ...(status.performed ? ['Realizado'] : [])]
 }
 
 function isToothSelected(tooth: number): boolean {
@@ -359,6 +378,7 @@ function selectTooth(tooth: number): void {
 }
 function selectSurface(tooth: number, surface: Exclude<SurfaceKey, 'all'>): void {
   hoveredTooth.value = tooth
+  hoveredSurface.value = surface
   emit('selectSurface', tooth, surface)
 }
 function isSelectedSurface(tooth: number, surface: Exclude<SurfaceKey, 'all'>): boolean {
@@ -494,6 +514,7 @@ function tooltipStyle(tooth: number): Record<string, string> {
                 role="button"
                 tabindex="0"
                 :aria-label="`${surfaceFullLabels[surface.surface]} de pieza FDI ${tooth.number}`"
+                :aria-pressed="isSelectedSurface(tooth.number, surface.surface)"
                 @mouseenter="hoveredSurface = surface.surface"
                 @mouseleave="hoveredSurface = null"
                 @focus="
@@ -519,6 +540,7 @@ function tooltipStyle(tooth: number): Record<string, string> {
                 role="button"
                 tabindex="0"
                 :aria-label="`${surfaceFullLabels[surface.surface]} de pieza FDI ${tooth.number}`"
+                :aria-pressed="isSelectedSurface(tooth.number, surface.surface)"
                 @mouseenter="hoveredSurface = surface.surface"
                 @mouseleave="hoveredSurface = null"
                 @focus="
@@ -535,7 +557,11 @@ function tooltipStyle(tooth: number): Record<string, string> {
         </g>
 
         <g v-for="tooth in displayedTeeth" :key="`overlay-${tooth.number}`" class="tooth-overlay" aria-hidden="true">
-          <circle v-if="treatmentStatusByTooth?.[tooth.number]" :cx="tooth.center.x + 13" :cy="tooth.center.y - 13" r="5.5" :fill="treatmentColor(tooth.number)" stroke="#FFFFFF" stroke-width="2" />
+          <rect v-if="treatmentStatus(tooth.number).indicated" :x="tooth.center.x + 9" :y="tooth.center.y - 19" width="13" height="13" :transform="`rotate(45 ${tooth.center.x + 15.5} ${tooth.center.y - 12.5})`" fill="#175CD3" stroke="#fff" stroke-width="1.5" />
+          <g v-if="treatmentStatus(tooth.number).performed" :transform="`translate(${tooth.center.x - 14} ${tooth.center.y - 13})`">
+            <circle r="8" fill="#B42318" stroke="#fff" stroke-width="1.5" />
+            <path d="M-4 0 -1 3 4 -3" fill="none" stroke="#fff" stroke-width="1.8" />
+          </g>
           <circle v-if="surfaceSymbol(tooth.number) && !hasSurfaceStates(tooth.number)" :cx="tooth.center.x" :cy="tooth.center.y" r="9" :fill="visualFor(tooth.number).stroke" class="surface-badge" />
           <text v-if="surfaceSymbol(tooth.number) && !hasSurfaceStates(tooth.number)" :x="tooth.center.x" :y="tooth.center.y + 0.5" class="surface-symbol">
             {{ surfaceSymbol(tooth.number) }}
@@ -547,6 +573,7 @@ function tooltipStyle(tooth: number): Record<string, string> {
           <text :x="tooth.label.x" :y="tooth.label.y" class="tooth-number" :class="{ selected: isToothSelected(tooth.number) }">
             {{ tooth.number }}
           </text>
+          <rect :x="tooth.label.x - 14" :y="tooth.label.y - 11" width="28" height="22" class="tooth-number-hit" fill="transparent" @click.stop="selectTooth(tooth.number)" />
         </g>
       </svg>
       <aside v-if="hoveredTooth !== null" class="tooth-tooltip" :style="tooltipStyle(hoveredTooth)" role="status">
@@ -585,6 +612,7 @@ function tooltipStyle(tooth: number): Record<string, string> {
         <p v-else class="tooth-tooltip__empty">
           {{ hoveredSurface ? `Sin registros clínicos en la superficie ${surfaceFullLabels[hoveredSurface].toLowerCase()}.` : 'Sin registros clínicos. Selecciona la pieza para documentarla.' }}
         </p>
+        <p v-if="treatmentLabels(hoveredTooth).length" class="tooth-tooltip__hint">{{ treatmentLabels(hoveredTooth).join(' · ') }}</p>
         <div v-if="periodontalFor(hoveredTooth)" class="tooth-tooltip__periodontal">
           <strong>Resumen periodontal</strong>
           <span
@@ -738,6 +766,10 @@ function tooltipStyle(tooth: number): Record<string, string> {
 }
 .tooth.lifecycle-completed .tooth-fill {
   opacity: 0.94;
+}
+.tooth-number-hit {
+  pointer-events: all;
+  cursor: pointer;
 }
 .tooth.condition-missing .tooth-fill {
   opacity: 0;

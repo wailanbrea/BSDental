@@ -2,11 +2,13 @@
 
 namespace App\Core\Controllers;
 
+use App\Core\Models\ClinicalPlanItem;
 use App\Core\Models\Odontogram;
 use App\Core\Models\OdontogramEntry;
 use App\Core\Models\Patient;
 use App\Core\Models\PeriodontalExam;
 use App\Core\Models\PeriodontalMeasurement;
+use App\Core\Models\Procedure;
 use App\Core\Models\QuoteItem;
 use App\Core\Services\OdontogramService;
 use App\Http\Controllers\Controller;
@@ -59,6 +61,7 @@ class OdontogramController extends Controller
             ->get()
             ->map(fn (QuoteItem $item) => [
                 'id' => $item->id,
+                'clinical_plan_item_id' => $item->clinical_plan_item_id,
                 'tooth_number' => $item->tooth_number,
                 'surface' => $item->surface,
                 'procedure' => $item->procedure,
@@ -67,8 +70,25 @@ class OdontogramController extends Controller
                 'treatment_status' => $item->treatmentPlanItem?->status,
                 'lifecycle_state' => $item->treatmentPlanItem?->status === 'completed'
                     ? 'completed'
-                    : (in_array($item->quote->status, ['approved', 'partially_approved', 'converted'], true) ? 'approved' : 'planned'),
+                    : ($item->is_approved && in_array($item->quote->status, ['approved', 'partially_approved', 'converted'], true) ? 'approved' : 'planned'),
             ]);
+
+        $clinicalIndications = ClinicalPlanItem::with('procedure:id,name,code')
+            ->whereNotNull('tooth_number')
+            ->whereHas('clinicalPlan', fn ($query) => $query->where('patient_id', $patient->id))
+            ->whereNotIn('id', $plannedTreatments->pluck('clinical_plan_item_id')->filter()->values())
+            ->latest()
+            ->get()
+            ->map(fn (ClinicalPlanItem $item) => [
+                'id' => $item->id,
+                'tooth_number' => $item->tooth_number,
+                'surface' => $item->surface,
+                'procedure' => $item->procedure,
+                'clinical_plan_id' => $item->clinical_plan_id,
+                'lifecycle_state' => 'planned',
+            ]);
+
+        $canIndicateTreatment = Auth::guard('web')->user()?->can('clinical.write') ?? false;
 
         return Inertia::render('Clinic/Odontogram/Show', [
             'patient' => $patient,
@@ -77,7 +97,11 @@ class OdontogramController extends Controller
             'entries' => $entries,
             'periodontalExam' => $periodontalExam,
             'dentalFiles' => $dentalFiles,
-            'plannedTreatments' => $plannedTreatments,
+            'plannedTreatments' => $plannedTreatments->concat($clinicalIndications)->values(),
+            'indicationOptions' => $canIndicateTreatment ? [
+                'encounters' => $patient->clinicalEncounters()->latest('encounter_date')->get(['id', 'encounter_date']),
+                'procedures' => Procedure::where('is_active', true)->orderBy('name')->get(['id', 'name', 'code']),
+            ] : null,
         ]);
     }
 
@@ -95,8 +119,13 @@ class OdontogramController extends Controller
             'tooth_numbers.*' => ['required', 'integer', 'distinct', Rule::in($this->validFdiToothNumbers())],
             'tooth_selections' => ['nullable', 'array', 'min:1', 'max:32'],
             'tooth_selections.*.tooth_number' => ['required', 'integer', 'distinct', Rule::in($this->validFdiToothNumbers())],
-            'tooth_selections.*.surfaces' => ['required', 'array', 'min:1', 'max:5'],
-            'tooth_selections.*.surfaces.*' => ['required', 'string', 'distinct', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
+            'tooth_selections.*.surfaces' => ['bail', 'required', 'array', 'min:1', 'max:5', function (string $attribute, array $value, \Closure $fail): void {
+                $codes = array_filter($value, 'is_string');
+                if (count(array_unique($codes)) !== count($codes)) {
+                    $fail('Una superficie no se puede repetir dentro de la misma pieza.');
+                }
+            }],
+            'tooth_selections.*.surfaces.*' => ['required', 'string', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
             'surface' => ['nullable', 'string', 'required_without_all:surfaces,tooth_selections', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
             'surfaces' => ['nullable', 'array', 'required_without_all:surface,tooth_selections', 'min:1'],
             'surfaces.*' => ['string', 'distinct', 'in:all,vestibular,lingual_palatal,mesial,distal,occlusal_incisal'],
@@ -140,7 +169,7 @@ class OdontogramController extends Controller
 
         $userId = Auth::guard('web')->id();
 
-        DB::transaction(function () use ($odontogram, $validated, $toothSelections, $userId, $patient): void {
+        DB::connection('tenant')->transaction(function () use ($odontogram, $validated, $toothSelections, $userId, $patient): void {
             foreach ($toothSelections as $selection) {
                 $toothNumber = $selection['tooth_number'];
                 $entry = $this->odontogramService->recordClinicalEntry(

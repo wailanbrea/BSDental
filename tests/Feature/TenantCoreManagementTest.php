@@ -12,6 +12,7 @@ use App\Platform\Tenancy\TenantContext;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Schema;
+use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     Schema::connection('landlord')->dropAllTables();
@@ -80,12 +81,12 @@ test('clinic theme is validated, persisted and shared without changing other set
     expect($this->tenant->fresh()->settings['theme'])->toBe('pink')
         ->and($this->tenant->fresh()->settings['currency'])->toBe('USD');
     $this->get($url)->assertOk()->assertSee('data-theme="pink"', false)
-        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('clinic.theme', 'pink'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('clinic.theme', 'pink'));
 
     $this->put($url, [...$payload, 'theme' => 'invalid'])->assertSessionHasErrors('theme');
     expect($this->tenant->fresh()->settings['theme'])->toBe('pink');
     $this->get('http://odontocenter.bsdental.test/dashboard')->assertOk()
-        ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page->where('appearance.theme', 'pink'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('appearance.theme', 'pink'));
     $this->put($url, $payload)->assertSessionHasNoErrors();
     expect($this->tenant->fresh()->settings['theme'])->toBe('pink');
     $this->put($url, [...$payload, 'theme' => 'green'])->assertSessionHasNoErrors();

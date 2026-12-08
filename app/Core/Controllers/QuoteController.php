@@ -2,8 +2,8 @@
 
 namespace App\Core\Controllers;
 
-use App\Core\Models\OdontogramEntry;
 use App\Core\Models\InsuranceProvider;
+use App\Core\Models\OdontogramEntry;
 use App\Core\Models\Patient;
 use App\Core\Models\PatientMedicalHistory;
 use App\Core\Models\Procedure;
@@ -480,44 +480,46 @@ class QuoteController extends Controller
     /** @param array<int, array<string, mixed>> $items */
     private function appendQuoteItems(Quote $quote, ?Patient $patient, array $items): void
     {
-            foreach ($items as $itemData) {
-                $procedure = Procedure::findOrFail($itemData['procedure_id']);
-                $odontogramEntryId = $itemData['odontogram_entry_id'] ?? null;
-                if ($odontogramEntryId) {
-                    $entryMatchesPatient = $patient && OdontogramEntry::whereKey($odontogramEntryId)
-                        ->where('tooth_number', $itemData['tooth_number'] ?? null)
-                        ->whereHas('odontogram', fn ($query) => $query->where('patient_id', $patient->id))
-                        ->exists();
-                    if (! $entryMatchesPatient) {
-                        throw ValidationException::withMessages(['items' => 'Una referencia del odontograma no corresponde al paciente o a la pieza indicada.']);
-                    }
+        foreach ($items as $itemData) {
+            $procedure = Procedure::findOrFail($itemData['procedure_id']);
+            $odontogramEntryId = $itemData['odontogram_entry_id'] ?? null;
+            if ($odontogramEntryId) {
+                $entryMatchesPatient = $patient && OdontogramEntry::whereKey($odontogramEntryId)
+                    ->where('tooth_number', $itemData['tooth_number'] ?? null)
+                    ->whereHas('odontogram', fn ($query) => $query->where('patient_id', $patient->id))
+                    ->exists();
+                if (! $entryMatchesPatient) {
+                    throw ValidationException::withMessages(['items' => 'Una referencia del odontograma no corresponde al paciente o a la pieza indicada.']);
                 }
-                $provider = $patient?->insurance_company
-                    ? InsuranceProvider::with(['coverages' => fn ($query) => $query->where('procedure_id', $procedure->id)])
-                        ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($patient->insurance_company))])->first()
-                    : null;
-                $coverageRule = $provider?->coverages->first();
-                $linePrice = $procedure->price * $itemData['quantity'] * (1 - (($itemData['discount_percentage'] ?? 0) / 100));
-                $coverage = $coverageRule ? $linePrice * ($coverageRule->coverage_percentage / 100) : 0;
-                if ($coverageRule?->coverage_limit !== null) $coverage = min($coverage, $coverageRule->coverage_limit * $itemData['quantity']);
-                QuoteItem::create([
-                    'quote_id' => $quote->id,
-                    'odontogram_entry_id' => $odontogramEntryId,
-                    'procedure_id' => $procedure->id,
-                    'tooth_number' => $itemData['tooth_number'] ?? null,
-                    'surface' => $itemData['surface'] ?? 'all',
-                    'phase' => $itemData['phase'] ?? 1,
-                    'unit_price' => $procedure->price,
-                    'quantity' => $itemData['quantity'],
-                    'discount_percentage' => $itemData['discount_percentage'] ?? 0.00,
-                    'subtotal' => 0.00,
-                    'tax' => $procedure->tax_rate,
-                    'total' => 0.00,
-                    'insurance_provider_name' => $provider?->name,
-                    'insurance_coverage' => round($coverage, 2),
-                    'patient_responsibility' => round($linePrice - $coverage, 2),
-                    'is_approved' => true,
-                ]);
             }
+            $provider = $patient?->insurance_company
+                ? InsuranceProvider::with(['coverages' => fn ($query) => $query->where('procedure_id', $procedure->id)])
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($patient->insurance_company))])->first()
+                : null;
+            $coverageRule = $provider?->coverages->first();
+            $linePrice = $procedure->price * $itemData['quantity'] * (1 - (($itemData['discount_percentage'] ?? 0) / 100));
+            $coverage = $coverageRule ? $linePrice * ($coverageRule->coverage_percentage / 100) : 0;
+            if ($coverageRule?->coverage_limit !== null) {
+                $coverage = min($coverage, $coverageRule->coverage_limit * $itemData['quantity']);
+            }
+            QuoteItem::create([
+                'quote_id' => $quote->id,
+                'odontogram_entry_id' => $odontogramEntryId,
+                'procedure_id' => $procedure->id,
+                'tooth_number' => $itemData['tooth_number'] ?? null,
+                'surface' => $itemData['surface'] ?? 'all',
+                'phase' => $itemData['phase'] ?? 1,
+                'unit_price' => $procedure->price,
+                'quantity' => $itemData['quantity'],
+                'discount_percentage' => $itemData['discount_percentage'] ?? 0.00,
+                'subtotal' => 0.00,
+                'tax' => $procedure->tax_rate,
+                'total' => 0.00,
+                'insurance_provider_name' => $provider?->name,
+                'insurance_coverage' => round($coverage, 2),
+                'patient_responsibility' => round($linePrice - $coverage, 2),
+                'is_approved' => true,
+            ]);
+        }
     }
 }

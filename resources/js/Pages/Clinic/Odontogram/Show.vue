@@ -5,7 +5,7 @@ import { computed, nextTick, ref, watch } from 'vue'
 import ClinicLayout from '@/Layouts/ClinicLayout.vue'
 import OdontogramChart from '@/Components/Odontogram/OdontogramChart.vue'
 import PeriodontalPanel from '@/Components/Odontogram/PeriodontalPanel.vue'
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronRight, CircleDot, Clock3, FileClock, History, Images, Pill, ReceiptText, RotateCcw, Save, ShieldCheck, Stethoscope, X } from 'lucide-vue-next'
+import { AlertTriangle, ArrowLeft, ChevronRight, CircleDot, Clock3, FileClock, History, Images, Pill, ReceiptText, RotateCcw, Save, ShieldCheck, Stethoscope, X } from 'lucide-vue-next'
 
 defineOptions({ layout: ClinicLayout })
 
@@ -106,7 +106,8 @@ interface PlannedTreatment {
   treatment_plan_id: string | null
   treatment_status: string | null
   procedure: { id: string; name: string; code: string | null }
-  quote: { id: string; quote_number: string; status: string }
+  quote?: { id: string; quote_number: string; status: string }
+  clinical_plan_id?: string
 }
 
 const props = defineProps<{
@@ -117,6 +118,10 @@ const props = defineProps<{
   periodontalExam: PeriodontalExam | null
   dentalFiles: DentalFile[]
   plannedTreatments: PlannedTreatment[]
+  indicationOptions: {
+    encounters: { id: string; encounter_date: string }[]
+    procedures: { id: string; name: string; code: string | null }[]
+  } | null
 }>()
 
 const permanentUpper = [
@@ -266,9 +271,12 @@ const dentition = ref<'permanent' | 'primary'>(props.odontogram.type === 'pediat
 const selectedTooth = ref<number | null>(null)
 const selectedTeeth = ref<number[]>([])
 const selectedSurfacesByTooth = ref<Record<number, SurfaceKey[]>>({})
+const bulkSelection = ref(false)
+const recordMode = ref<'finding' | 'indication' | 'performed'>('finding')
+const procedureConditions: ConditionKey[] = ['restored_composite', 'restored_amalgam', 'crown', 'endodontic', 'implant', 'prosthesis', 'sealant']
+const recordConditions = computed(() => conditions.filter(({ value }) => recordMode.value === 'performed' ? procedureConditions.includes(value) || value === 'missing' : !procedureConditions.includes(value)))
 const historyScope = ref<'surface' | 'selected' | 'all'>('all')
-const historySection = ref<HTMLElement | null>(null)
-const savedEntryNotice = ref(false)
+const savedEntryNotice = ref('')
 const loadedEntry = ref<EntryLog | null>(null)
 const amendmentMode = ref(false)
 const form = useForm<{
@@ -305,6 +313,18 @@ const riskForm = useForm<{
   caries_risk_level: props.odontogram.caries_risk_level || 'moderate',
   caries_risk_factors: props.odontogram.caries_risk_factors || [],
 })
+const indicationForm = useForm({
+  return_to_odontogram: true,
+  title: '',
+  notes: '',
+  items: [] as { procedure_id: string; tooth_number: number; surface: SurfaceKey; quantity: number }[],
+})
+const indicationEncounter = ref('')
+const indicationProcedure = ref('')
+const indicationSurface = ref<SurfaceKey>('all')
+const entryError = ref<HTMLElement | null>(null)
+const indicationError = ref<HTMLElement | null>(null)
+const selectionLocked = computed(() => form.processing || indicationForm.processing)
 
 const arches = computed(() =>
   dentition.value === 'permanent'
@@ -321,7 +341,6 @@ const arches = computed(() =>
         label: 'Temporal',
       },
 )
-const selectedData = computed(() => (selectedTooth.value !== null ? props.matrix[selectedTooth.value] : undefined))
 const selectedEntries = computed(() => (selectedTooth.value !== null ? props.entries.filter((entry) => entry.tooth_number === selectedTooth.value) : []))
 const activeHistorySurface = computed<Exclude<SurfaceKey, 'all'> | null>(() => (selectedTooth.value !== null && form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? (form.surfaces[0] as Exclude<SurfaceKey, 'all'>) : null))
 const visibleEntries = computed(() => {
@@ -362,13 +381,13 @@ const periodontalByTooth = computed<Record<number, PeriodontalSummary>>(() => {
     }),
   )
 })
-const treatmentStatusByTooth = computed<Record<number, 'planned' | 'approved' | 'completed'>>(() => {
-  const priority = { planned: 1, approved: 2, completed: 3 }
-  return props.plannedTreatments.reduce<Record<number, 'planned' | 'approved' | 'completed'>>((statuses, item) => {
-    const current = statuses[item.tooth_number]
-    if (!current || priority[item.lifecycle_state] > priority[current]) statuses[item.tooth_number] = item.lifecycle_state
-    return statuses
-  }, {})
+const treatmentStatusByTooth = computed(() => {
+  const statuses: Record<number, { indicated?: boolean; performed?: boolean }> = {}
+  for (const item of props.plannedTreatments) {
+    const status = (statuses[item.tooth_number] ??= {})
+    status[item.lifecycle_state === 'completed' ? 'performed' : 'indicated'] = true
+  }
+  return statuses
 })
 const selectedPlannedTreatments = computed(() => props.plannedTreatments.filter((item) => selectedTeeth.value.includes(item.tooth_number)))
 const quoteUrl = computed(() => {
@@ -388,11 +407,13 @@ function latestEntryFor(tooth: number): EntryLog | undefined {
 function entrySurfaceValues(entry: EntryLog): SurfaceKey[] {
   return entry.surfaces?.length ? entry.surfaces : [entry.surface]
 }
-function latestEntryForSurface(tooth: number, surface: Exclude<SurfaceKey, 'all'>): EntryLog | undefined {
-  return props.entries.find((entry) => entry.tooth_number === tooth && entrySurfaceValues(entry).some((value) => value === surface || value === 'all'))
-}
 function populateFormFromTooth(tooth: number, surface?: Exclude<SurfaceKey, 'all'>) {
-  const entry = surface ? latestEntryForSurface(tooth, surface) : latestEntryFor(tooth)
+  const entry = props.entries.find((candidate) =>
+    candidate.tooth_number === tooth &&
+    candidate.lifecycle_state === (recordMode.value === 'performed' ? 'completed' : 'initial_diagnosis') &&
+    recordConditions.value.some(({ value }) => value === candidate.condition) &&
+    entrySurfaceValues(candidate).some((value) => value === surface || value === 'all'),
+  )
   form.tooth_number = tooth
   form.clearErrors()
   loadedEntry.value = entry || null
@@ -403,11 +424,11 @@ function populateFormFromTooth(tooth: number, surface?: Exclude<SurfaceKey, 'all
   if (!entry) {
     form.surfaces = surface ? [surface] : ['all']
     selectedSurfacesByTooth.value[tooth] = [...form.surfaces]
-    form.condition = 'caries'
-    form.entry_type = 'diagnosis'
+    form.condition = recordMode.value === 'performed' ? 'restored_composite' : 'caries'
+    form.entry_type = entryTypeForCondition(form.condition)
     form.clinical_status = 'active'
     form.verification_status = 'confirmed'
-    form.lifecycle_state = 'initial_diagnosis'
+    form.lifecycle_state = recordMode.value === 'performed' ? 'completed' : 'initial_diagnosis'
     form.notes = ''
     return
   }
@@ -422,6 +443,13 @@ function populateFormFromTooth(tooth: number, surface?: Exclude<SurfaceKey, 'all
   form.notes = entry.notes || ''
 }
 function selectTooth(tooth: number) {
+  if (selectionLocked.value) return
+  savedEntryNotice.value = ''
+  if (!bulkSelection.value) {
+    selectSingleTooth(tooth)
+    return
+  }
+
   if (selectedTeeth.value.includes(tooth)) {
     selectedTeeth.value = selectedTeeth.value.filter((value) => value !== tooth)
     delete selectedSurfacesByTooth.value[tooth]
@@ -430,8 +458,6 @@ function selectTooth(tooth: number) {
       loadedEntry.value = null
       amendmentMode.value = false
       historyScope.value = 'all'
-    } else if (selectedTeeth.value.length === 1) {
-      populateFormFromTooth(selectedTooth.value)
     } else {
       form.surfaces = [...surfacesForTooth(selectedTooth.value)]
     }
@@ -439,20 +465,25 @@ function selectTooth(tooth: number) {
     selectedTeeth.value = [...selectedTeeth.value, tooth]
     selectedSurfacesByTooth.value[tooth] = ['all']
     selectedTooth.value = tooth
-    if (selectedTeeth.value.length === 1) {
-      populateFormFromTooth(tooth)
-    } else {
-      form.surfaces = ['all']
-      loadedEntry.value = null
-      amendmentMode.value = false
-      form.supersedes_entry_id = null
-      form.amendment_reason = ''
-    }
+    form.surfaces = ['all']
     historyScope.value = 'selected'
   }
-  savedEntryNotice.value = false
+}
+function selectSingleTooth(tooth: number, surface?: Exclude<SurfaceKey, 'all'>) {
+  selectedTeeth.value = [tooth]
+  selectedTooth.value = tooth
+  selectedSurfacesByTooth.value = {}
+  populateFormFromTooth(tooth, surface)
+  indicationSurface.value = surface ?? 'all'
+  historyScope.value = surface ? 'surface' : 'selected'
 }
 function selectSurface(tooth: number, surface: Exclude<SurfaceKey, 'all'>) {
+  if (selectionLocked.value) return
+  if (!bulkSelection.value && selectedTooth.value !== tooth) {
+    savedEntryNotice.value = ''
+    selectSingleTooth(tooth, surface)
+    return
+  }
   if (!selectedTeeth.value.includes(tooth)) {
     selectedTeeth.value = [...selectedTeeth.value, tooth]
   }
@@ -463,23 +494,46 @@ function selectSurface(tooth: number, surface: Exclude<SurfaceKey, 'all'>) {
   selectedTooth.value = tooth
   form.surfaces = [...selectedSurfacesByTooth.value[tooth]]
   historyScope.value = form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? 'surface' : 'selected'
-  savedEntryNotice.value = false
+  savedEntryNotice.value = ''
   loadedEntry.value = null
   amendmentMode.value = false
   form.supersedes_entry_id = null
   form.amendment_reason = ''
 }
 function switchDentition(value: 'permanent' | 'primary') {
+  if (selectionLocked.value || dentition.value === value) return
   dentition.value = value
+  clearSelection()
+}
+function clearSelection() {
   selectedTeeth.value = []
   selectedSurfacesByTooth.value = {}
   selectedTooth.value = null
-  loadedEntry.value = null
-  amendmentMode.value = false
+  resetForm()
   historyScope.value = 'all'
 }
 function removeSelectedTooth(tooth: number) {
-  selectTooth(tooth)
+  if (selectionLocked.value) return
+  if (bulkSelection.value) selectTooth(tooth)
+  else clearSelection()
+}
+function changeRecordMode(mode: typeof recordMode.value) {
+  if (mode === recordMode.value) return
+  recordMode.value = mode
+  const tooth = selectedTooth.value
+  const selection = selectedSurfacesByTooth.value
+  resetForm()
+  selectedSurfacesByTooth.value = selection
+  if (tooth !== null) {
+    form.surfaces = [...surfacesForTooth(tooth)]
+    if (!bulkSelection.value && mode !== 'indication' && form.surfaces.length === 1) {
+      const surface = form.surfaces[0]
+      populateFormFromTooth(tooth, surface === 'all' ? undefined : surface)
+    }
+  }
+  indicationSurface.value = form.surfaces.length === 1 ? form.surfaces[0] : 'all'
+  indicationForm.clearErrors()
+  savedEntryNotice.value = ''
 }
 function conditionLabel(condition?: ConditionKey) {
   return conditions.find((item) => item.value === condition)?.short || 'Sin hallazgos'
@@ -491,9 +545,8 @@ function lifecycleLabel(lifecycle: LifecycleKey) {
   return lifecycleOptions.find((item) => item.value === lifecycle)?.label || lifecycle
 }
 function lifecycleClass(lifecycle: LifecycleKey) {
-  if (lifecycle === 'completed') return 'bg-[#ECFDF3] text-[#027A48] border-[#ABEFC6]'
-  if (lifecycle === 'approved') return 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'
-  if (lifecycle === 'planned') return 'bg-[#FFFAEB] text-[#B54708] border-[#FEDF89]'
+  if (lifecycle === 'completed') return 'bg-[#FEF3F2] text-[#B42318] border-[#FDA29B]'
+  if (lifecycle === 'approved' || lifecycle === 'planned') return 'bg-[#EFF8FF] text-[#175CD3] border-[#B2DDFF]'
   return 'bg-[#FFF1F0] text-[#B42318] border-[#FECDCA]'
 }
 function formatDate(value: string) {
@@ -513,6 +566,7 @@ function surfacesForTooth(tooth: number): SurfaceKey[] {
   return selectedSurfacesByTooth.value[tooth] ?? ['all']
 }
 function toggleSurface(surface: SurfaceKey) {
+  if (selectionLocked.value) return
   if (surface === 'all') {
     form.surfaces = ['all']
     for (const tooth of selectedTeeth.value) selectedSurfacesByTooth.value[tooth] = ['all']
@@ -522,7 +576,11 @@ function toggleSurface(surface: SurfaceKey) {
   const next = form.surfaces.filter((value) => value !== 'all')
   form.surfaces = next.includes(surface) ? next.filter((value) => value !== surface) : [...next, surface]
   if (!form.surfaces.length) form.surfaces = ['all']
-  for (const tooth of selectedTeeth.value) selectedSurfacesByTooth.value[tooth] = [...form.surfaces]
+  for (const tooth of selectedTeeth.value) {
+    const current = surfacesForTooth(tooth).filter((value) => value !== 'all')
+    const updated = form.surfaces.includes(surface) ? [...new Set([...current, surface])] : current.filter((value) => value !== surface)
+    selectedSurfacesByTooth.value[tooth] = updated.length ? updated : ['all']
+  }
   historyScope.value = form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? 'surface' : 'selected'
 }
 function toggleAmendment() {
@@ -536,11 +594,11 @@ function resetForm() {
   historyScope.value = 'selected'
   form.surfaces = ['all']
   selectedSurfacesByTooth.value = Object.fromEntries(selectedTeeth.value.map((tooth) => [tooth, ['all']]))
-  form.condition = 'caries'
-  form.entry_type = 'diagnosis'
+  form.condition = recordMode.value === 'performed' ? 'restored_composite' : 'caries'
+  form.entry_type = entryTypeForCondition(form.condition)
   form.clinical_status = 'active'
   form.verification_status = 'confirmed'
-  form.lifecycle_state = 'initial_diagnosis'
+  form.lifecycle_state = recordMode.value === 'performed' ? 'completed' : 'initial_diagnosis'
   form.notes = ''
   form.supersedes_entry_id = null
   form.amendment_reason = ''
@@ -550,28 +608,48 @@ function submitRisk() {
   riskForm.post(appUrl(`/patients/${props.patient.id}/odontogram/caries-risk`), { preserveScroll: true })
 }
 function submitEntry() {
-  if (!selectedTeeth.value.length || selectedTooth.value === null) return
+  if (selectionLocked.value || !selectedTeeth.value.length || selectedTooth.value === null) return
   form.tooth_number = selectedTooth.value
   form.tooth_numbers = [...selectedTeeth.value]
   form.tooth_selections = selectedTeeth.value.map((tooth) => ({
     tooth_number: tooth,
     surfaces: [...surfacesForTooth(tooth)],
   }))
-  savedEntryNotice.value = false
+  savedEntryNotice.value = ''
+  const savedTeeth = selectedTeeth.value.join(', ')
   form.post(appUrl(`/patients/${props.patient.id}/odontogram/entries`), {
     preserveScroll: true,
     onSuccess: () => {
-      historyScope.value = form.surfaces.length === 1 && form.surfaces[0] !== 'all' ? 'surface' : 'selected'
-      savedEntryNotice.value = true
-      nextTick(() => {
-        if (selectedTeeth.value.length === 1 && selectedTooth.value !== null) populateFormFromTooth(selectedTooth.value)
-        else resetForm()
-        historySection.value?.scrollIntoView({
-          behavior: 'smooth',
-          block: 'start',
-        })
-      })
+      clearSelection()
+      bulkSelection.value = false
+      savedEntryNotice.value = `Registro guardado. Piezas: ${savedTeeth}.`
     },
+    onError: () => nextTick(() => entryError.value?.focus()),
+  })
+}
+function submitIndication() {
+  if (selectionLocked.value || !selectedTeeth.value.length || !indicationEncounter.value) return
+  const procedure = props.indicationOptions?.procedures.find(({ id }) => id === indicationProcedure.value)
+  if (!procedure) return
+  indicationForm.title = `Indicación desde odontograma: ${procedure.name}`.slice(0, 255)
+  indicationForm.items = selectedTeeth.value.map((tooth) => ({
+    procedure_id: procedure.id,
+    tooth_number: tooth,
+    surface: indicationSurface.value,
+    quantity: 1,
+  }))
+  const savedTeeth = selectedTeeth.value.join(', ')
+  indicationForm.post(appUrl(`/encounters/${indicationEncounter.value}/clinical-plans`), {
+    preserveScroll: true,
+    onSuccess: () => {
+      clearSelection()
+      bulkSelection.value = false
+      indicationForm.reset()
+      indicationProcedure.value = ''
+      indicationSurface.value = 'all'
+      savedEntryNotice.value = `${procedure.name} indicada. Piezas: ${savedTeeth}.`
+    },
+    onError: () => nextTick(() => indicationError.value?.focus()),
   })
 }
 watch(
@@ -617,7 +695,7 @@ watch(
         <header class="flex flex-col gap-3 border-b border-[#D8E0DE] bg-[#F7FAF9] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h2 class="flex items-center gap-2 text-sm font-bold"><Stethoscope class="h-4 w-4 text-primary" />Odontograma interactivo</h2>
-            <p class="mt-0.5 text-xs text-[#64748B]">Haz clic en varias piezas para aplicarles el mismo registro. Pulsa otra vez para quitar una.</p>
+            <p class="mt-0.5 text-xs text-[#64748B]">Toca una pieza para verla o registrar un cambio.</p>
           </div>
           <div class="inline-flex w-fit border border-[#9AAEAA] bg-white p-0.5"><button type="button" class="h-8 px-3 text-xs font-semibold" :class="dentition === 'permanent' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="switchDentition('permanent')">Permanente · 32</button><button type="button" class="h-8 px-3 text-xs font-semibold" :class="dentition === 'primary' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="switchDentition('primary')">Temporal · 20</button></div>
         </header>
@@ -626,12 +704,19 @@ watch(
         </div>
         <footer class="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#D8E0DE] px-4 py-3">
           <span class="mr-1 text-[10px] font-bold uppercase tracking-wider text-[#64748B]">Convenciones</span><span v-for="condition in conditions.slice(0, 8)" :key="condition.value" class="inline-flex items-center gap-1.5 text-[11px] text-[#52615E]"><i class="h-2.5 w-2.5 rounded-full" :class="condition.dot"></i>{{ condition.short }}</span
-          ><span class="inline-flex items-center gap-1.5 text-[11px] text-[#52615E]"><i class="h-2.5 w-2.5 rounded-full bg-[#F79009]"></i>Planificado</span><span class="inline-flex items-center gap-1.5 text-[11px] text-[#52615E]"><i class="h-2.5 w-2.5 rounded-full bg-[#1570EF]"></i>Aprobado</span><span class="inline-flex items-center gap-1.5 text-[11px] text-[#52615E]"><i class="h-2.5 w-2.5 rounded-full bg-[#039855]"></i>Realizado</span><span class="w-full border-t border-[#E4E7EC] pt-2 text-[10px] text-[#64748B]">Los segmentos coloreados representan hallazgos clínicos. El indicador circular muestra procedimientos presupuestados o ejecutados.</span>
+          ><span class="text-xs font-semibold text-[#175CD3]">◆ Indicado / pendiente</span><span class="text-xs font-semibold text-[#B42318]">✓ Realizado</span>
+          <span class="w-full border-t border-[#E4E7EC] pt-2 text-xs text-[#64748B]">Toca el número FDI para seleccionar la pieza completa. Los símbolos al lado muestran el estado de los procedimientos.</span>
+          <a v-if="selectedTeeth.length" href="#odontogram-editor" class="text-sm font-semibold text-primary underline 2xl:hidden">Ir al registro: {{ selectedTeeth.join(', ') }}</a>
         </footer>
       </div>
 
-      <aside class="h-fit border border-[#D8E0DE] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)] 2xl:sticky 2xl:top-20">
+      <aside id="odontogram-editor" class="h-fit scroll-mt-20 border border-[#D8E0DE] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)] 2xl:sticky 2xl:top-20">
         <header class="border-b border-[#D8E0DE] p-4">
+          <label class="mb-2 flex min-h-12 items-center gap-2 text-sm font-semibold">
+            <input v-model="bulkSelection" type="checkbox" class="h-5 w-5 accent-primary" :disabled="selectionLocked" @change="clearSelection" />
+            Aplicar el mismo registro a varias piezas
+          </label>
+          <p v-if="savedEntryNotice" role="status" class="mb-3 border border-[#ABEFC6] bg-[#ECFDF3] p-2 text-sm text-[#027A48]">{{ savedEntryNotice }}</p>
           <p class="text-[10px] font-bold uppercase tracking-[0.14em] text-[#64748B]">{{ selectedTeeth.length === 0 ? 'Sin selección' : selectedTeeth.length === 1 ? 'Pieza seleccionada' : `${selectedTeeth.length} piezas seleccionadas` }}</p>
           <div v-if="selectedTeeth.length" class="mt-2 flex flex-wrap gap-2">
             <span v-for="tooth in selectedTeeth" :key="tooth" class="inline-flex h-8 items-center gap-1 border border-primary-container bg-primary-selected px-2 font-mono text-sm font-bold text-primary">
@@ -647,40 +732,81 @@ watch(
           <p class="font-semibold text-[#344054]">Ninguna pieza seleccionada</p>
           <p class="mt-1">Selecciona una o varias piezas dentales en el gráfico para registrar hallazgos, tratamientos o crear un presupuesto.</p>
         </div>
-        <form v-else class="space-y-4 p-4" @submit.prevent="submitEntry">
+        <div v-else class="space-y-4 p-4">
           <section v-if="selectedPlannedTreatments.length" class="border border-[#B2DDFF] bg-[#EFF8FF] p-3">
             <p class="text-[10px] font-bold uppercase tracking-[0.12em] text-[#175CD3]">Tratamiento relacionado</p>
             <div class="mt-2 divide-y divide-[#B2DDFF]">
               <div v-for="item in selectedPlannedTreatments" :key="item.id" class="flex items-center justify-between gap-2 py-2 text-xs">
-                <div><strong class="text-[#131B2E]">Pieza {{ item.tooth_number }} · {{ item.procedure.name }}</strong><p class="mt-0.5 text-[#52615E]">{{ item.lifecycle_state === 'completed' ? 'Realizado' : item.lifecycle_state === 'approved' ? 'Aprobado' : 'Planificado' }} · {{ item.quote.quote_number }}</p></div>
-                <Link :href="appUrl(`/quotes/${item.quote.id}`)" class="shrink-0 font-semibold text-[#175CD3]">Ver</Link>
+                <div>
+                  <strong>Pieza {{ item.tooth_number }} · {{ item.procedure.name }}</strong>
+                  <p class="mt-1 inline-block border px-1.5 py-0.5 font-semibold" :class="lifecycleClass(item.lifecycle_state)">{{ item.lifecycle_state === 'completed' ? '✓ Realizado' : item.lifecycle_state === 'approved' ? '◆ Aprobado, pendiente' : '◆ Indicado' }}</p>
+                </div>
+                <Link v-if="item.quote" :href="appUrl(`/quotes/${item.quote.id}`)" class="shrink-0 font-semibold text-[#175CD3]">{{ item.quote.quote_number }}</Link>
+                <Link v-else-if="item.clinical_plan_id" :href="appUrl(`/clinical-plans/${item.clinical_plan_id}`)" class="shrink-0 font-semibold text-[#175CD3]">Ver plan</Link>
               </div>
             </div>
           </section>
+          <fieldset class="space-y-1" :disabled="selectionLocked">
+            <legend class="text-sm font-bold">¿Qué deseas registrar?</legend>
+            <label class="flex min-h-12 items-center gap-2 text-sm"><input type="radio" name="odontogram-record-mode" :checked="recordMode === 'finding'" @change="changeRecordMode('finding')" /> Hallazgo clínico</label>
+            <label v-if="indicationOptions" class="flex min-h-12 items-center gap-2 text-sm font-semibold text-[#175CD3]"><input type="radio" name="odontogram-record-mode" :checked="recordMode === 'indication'" @change="changeRecordMode('indication')" /> Indicar tratamiento</label>
+            <label class="flex min-h-12 items-center gap-2 text-sm font-semibold text-[#B42318]"><input type="radio" name="odontogram-record-mode" :checked="recordMode === 'performed'" @change="changeRecordMode('performed')" /> Documentar tratamiento ya realizado</label>
+          </fieldset>
+          <form v-if="recordMode === 'indication' && indicationOptions" class="space-y-3" aria-label="Indicar tratamiento" @submit.prevent="submitIndication">
+            <p class="text-sm text-[#52615E]">Añade un procedimiento del catálogo al plan clínico. Quedará pendiente en azul.</p>
+            <template v-if="indicationOptions.encounters.length">
+              <label class="block text-sm font-semibold">Encuentro clínico
+                <select v-model="indicationEncounter" required class="mt-1 min-h-12 w-full border border-[#767676] bg-white px-2 text-base">
+                  <option value="">Seleccionar encuentro</option>
+                  <option v-for="encounter in indicationOptions.encounters" :key="encounter.id" :value="encounter.id">{{ formatDate(encounter.encounter_date) }}</option>
+                </select>
+              </label>
+              <label class="block text-sm font-semibold">Procedimiento a realizar
+                <select v-model="indicationProcedure" required class="mt-1 min-h-12 w-full border border-[#767676] bg-white px-2 text-base">
+                  <option value="">Seleccionar procedimiento</option>
+                  <option v-for="procedure in indicationOptions.procedures" :key="procedure.id" :value="procedure.id">{{ procedure.name }}{{ procedure.code ? ` · ${procedure.code}` : '' }}</option>
+                </select>
+              </label>
+              <p v-if="!indicationOptions.procedures.length" class="text-sm text-[#52615E]">No hay procedimientos activos en Servicios y tarifas.</p>
+              <label class="block text-sm font-semibold">Superficie del procedimiento
+                <select v-model="indicationSurface" class="mt-1 min-h-12 w-full border border-[#767676] bg-white px-2 text-base">
+                  <option v-for="surface in surfaces" :key="surface.value" :value="surface.value">{{ surface.label }}</option>
+                </select>
+              </label>
+              <label class="block text-sm font-semibold">Nota del plan
+                <textarea v-model="indicationForm.notes" maxlength="2000" rows="2" class="mt-1 w-full border border-[#767676] px-2 py-1 text-base" />
+              </label>
+              <div v-if="indicationForm.hasErrors" ref="indicationError" tabindex="-1" role="alert" class="text-sm text-[#B42318]">
+                <p v-for="(error, field) in indicationForm.errors" :key="field">{{ error }}</p>
+              </div>
+              <button type="submit" :disabled="indicationForm.processing" class="min-h-12 w-full bg-[#175CD3] px-3 font-semibold text-white">{{ indicationForm.processing ? 'Guardando…' : `Indicar tratamiento · ${selectedTeeth.join(', ')}` }}</button>
+            </template>
+            <Link v-else :href="appUrl(`/patients/${patient.id}/encounters/create`)" class="inline-flex min-h-12 items-center font-semibold text-[#175CD3] underline">Crear encuentro clínico para indicar el tratamiento</Link>
+          </form>
+          <form v-else class="space-y-4" :aria-label="recordMode === 'performed' ? 'Documentar tratamiento ya realizado' : 'Registrar hallazgo clínico'" @submit.prevent="submitEntry">
+          <p v-if="recordMode === 'performed'" class="text-sm font-semibold text-[#B42318]">Documenta un procedimiento que ya ocurrió. Para completar un ítem aprobado, regístralo desde su tratamiento.</p>
           <div v-if="loadedEntry" class="flex items-start gap-2 border border-[#B2DDFF] bg-[#EFF8FF] p-3 text-[11px] leading-4 text-[#175CD3]" role="status">
             <FileClock class="mt-0.5 h-4 w-4 shrink-0" /><span><strong>Último registro cargado:</strong> {{ formatDate(loadedEntry.recorded_at) }} · Puedes modificar estos datos; al guardar se creará una nueva evolución sin alterar la anterior.</span>
           </div>
-          <div v-else class="flex items-start gap-2 border border-[#D8E0DE] bg-[#F7FAF9] p-3 text-[11px] leading-4 text-[#52615E]"><CircleDot class="mt-0.5 h-4 w-4 shrink-0" /><span>Esta pieza no tiene registros previos. El formulario está listo para documentar el primer hallazgo.</span></div>
+          <div v-else class="flex items-start gap-2 border border-[#D8E0DE] bg-[#F7FAF9] p-3 text-xs text-[#52615E]"><CircleDot class="mt-0.5 h-4 w-4 shrink-0" /><span>Nuevo registro en {{ selectedTeeth.join(', ') }}.</span></div>
           <fieldset>
-            <legend class="mb-2 text-xs font-bold text-[#344054]">
-              Superficies afectadas
-              <span class="font-normal text-[#64748B]">· se aplican a las piezas seleccionadas</span>
-            </legend>
+            <legend class="mb-2 text-xs font-bold text-[#344054]">Superficies afectadas{{ bulkSelection ? ' · aplicar a la selección' : '' }}</legend>
+            <p v-if="bulkSelection" class="mb-2 text-xs text-[#64748B]">Toca una superficie en el dibujo para cambiar solo esa pieza.</p>
             <div class="grid grid-cols-3 gap-2">
-              <button v-for="surface in surfaces" :key="surface.value" type="button" class="min-h-10 border px-2 py-1.5 text-xs font-semibold" :class="form.surfaces.includes(surface.value) ? 'border-primary bg-primary-selected text-primary' : 'border-[#BDC9C6] bg-white text-[#52615E]'" @click="toggleSurface(surface.value)">
+              <button v-for="surface in surfaces" :key="surface.value" type="button" class="min-h-12 border px-2 py-1.5 text-xs font-semibold" :aria-pressed="form.surfaces.includes(surface.value)" :class="form.surfaces.includes(surface.value) ? 'border-primary bg-primary-selected text-primary' : 'border-[#BDC9C6] bg-white text-[#52615E]'" @click="toggleSurface(surface.value)">
                 <span class="block font-mono font-bold">{{ surface.short }}</span
                 ><span class="text-[9px] font-normal">{{ surface.label }}</span>
               </button>
             </div>
-            <p v-if="form.errors.surfaces" class="mt-1 text-xs text-[#B42318]">
-              {{ form.errors.surfaces }}
-            </p>
+            <template v-for="(error, field) in form.errors" :key="field">
+              <p v-if="field.startsWith('tooth_selections') || field.startsWith('surfaces')" class="mt-2 text-sm text-[#B42318]">{{ error }}</p>
+            </template>
           </fieldset>
           <label class="block"
-            ><span class="mb-1.5 block text-xs font-bold text-[#344054]">Condición clínica</span
-            ><select v-model="form.condition" class="h-10 w-full border border-[#9AAEAA] bg-white px-3 text-sm outline-none focus:border-primary">
-              <option v-for="condition in conditions" :key="condition.value" :value="condition.value">
-                {{ condition.label }}
+            ><span class="mb-1.5 block text-xs font-bold text-[#344054]">{{ recordMode === 'performed' ? 'Procedimiento realizado' : 'Condición clínica' }}</span
+            ><select v-model="form.condition" class="min-h-12 w-full border border-[#767676] bg-white px-3 text-base">
+              <option v-for="condition in recordConditions" :key="condition.value" :value="condition.value">
+                {{ condition.value === 'missing' && recordMode === 'performed' ? 'Exodoncia realizada (pieza ausente)' : condition.label }}
               </option>
             </select>
             <p v-if="form.errors.condition" class="mt-1 text-xs text-[#B42318]">
@@ -713,15 +839,6 @@ watch(
             </select></label
           >
           <label class="block"
-            ><span class="mb-1.5 block text-xs font-bold text-[#344054]">Estado asistencial</span
-            ><select v-model="form.lifecycle_state" class="h-10 w-full border border-[#9AAEAA] bg-white px-3 text-sm outline-none focus:border-primary">
-              <option v-for="state in lifecycleOptions" :key="state.value" :value="state.value">{{ state.label }} — {{ state.description }}</option>
-            </select>
-            <p v-if="form.errors.lifecycle_state" class="mt-1 text-xs text-[#B42318]">
-              {{ form.errors.lifecycle_state }}
-            </p></label
-          >
-          <label class="block"
             ><span class="mb-1.5 block text-xs font-bold text-[#344054]">Nota clínica</span><textarea v-model="form.notes" rows="3" maxlength="500" class="w-full border border-[#9AAEAA] px-3 py-2 text-sm outline-none placeholder:text-[#98A2B3] focus:border-primary" placeholder="Hallazgo, profundidad, material o conducta…"></textarea><span class="mt-1 block text-right font-mono text-[10px] text-[#98A2B3]">{{ form.notes.length }}/500</span>
             <p v-if="form.errors.notes" class="mt-1 text-xs text-[#B42318]">
               {{ form.errors.notes }}
@@ -737,11 +854,16 @@ watch(
             >
           </div>
           <div class="flex items-start gap-2 border border-[#B2DDFF] bg-[#EFF8FF] p-3 text-[11px] leading-4 text-[#175CD3]"><ShieldCheck class="mt-0.5 h-4 w-4 shrink-0" /><span>Cada cambio crea una entrada histórica. Las correcciones conservan el registro original.</span></div>
-          <Link :href="quoteUrl" class="inline-flex min-h-10 w-full items-center justify-center gap-2 border border-primary-container bg-primary-subtle px-4 py-2 text-center text-sm font-bold text-primary-container"><ReceiptText class="h-4 w-4 shrink-0" />Crear presupuesto para {{ selectedTeeth.length === 1 ? `pieza ${selectedTooth}` : `${selectedTeeth.length} piezas` }}</Link>
+          <div v-if="form.hasErrors" ref="entryError" tabindex="-1" role="alert" class="space-y-1 text-sm text-[#B42318]">
+            <p>No se guardó el registro. Revisa los campos del formulario.</p>
+            <template v-for="(error, field) in form.errors" :key="field"><p v-if="!field.startsWith('tooth_selections') && !field.startsWith('surfaces')">{{ error }}</p></template>
+          </div>
+          <Link v-if="recordMode === 'finding'" :href="quoteUrl" class="inline-flex min-h-10 w-full items-center justify-center gap-2 border border-primary-container bg-primary-subtle px-4 py-2 text-center text-sm font-bold text-primary-container"><ReceiptText class="h-4 w-4 shrink-0" />Crear presupuesto para {{ selectedTeeth.length === 1 ? `pieza ${selectedTooth}` : `${selectedTeeth.length} piezas` }}</Link>
           <div class="flex gap-2">
-            <button type="button" class="inline-flex h-10 items-center justify-center gap-2 border border-[#9AAEAA] px-3 text-xs font-semibold text-[#52615E]" @click="resetForm"><RotateCcw class="h-3.5 w-3.5" />Limpiar</button><button type="submit" :disabled="form.processing" class="inline-flex h-10 flex-1 items-center justify-center gap-2 bg-primary px-4 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"><Save class="h-4 w-4" />{{ form.processing ? 'Guardando…' : selectedTeeth.length > 1 ? `Guardar en ${selectedTeeth.length} piezas` : 'Guardar registro' }}</button>
+            <button type="button" :disabled="selectionLocked" class="inline-flex min-h-12 items-center justify-center gap-2 border border-[#9AAEAA] px-3 text-xs font-semibold text-[#52615E]" @click="clearSelection"><RotateCcw class="h-3.5 w-3.5" />Limpiar selección</button><button type="submit" :disabled="form.processing" class="inline-flex min-h-12 flex-1 items-center justify-center gap-2 bg-primary px-4 text-sm font-bold text-white disabled:cursor-wait disabled:opacity-60"><Save class="h-4 w-4" />{{ form.processing ? 'Guardando…' : recordMode === 'performed' ? 'Guardar como realizado' : 'Guardar hallazgo' }}</button>
           </div>
         </form>
+        </div>
       </aside>
     </section>
 
@@ -775,7 +897,7 @@ watch(
       </div>
     </section>
 
-    <section ref="historySection" class="scroll-mt-20 border border-[#D8E0DE] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)]">
+    <section class="scroll-mt-20 border border-[#D8E0DE] bg-white shadow-[0_4px_12px_rgba(15,23,42,0.04)]">
       <header class="flex flex-col gap-3 border-b border-[#D8E0DE] bg-[#F7FAF9] px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="flex items-center gap-2 text-sm font-bold"><History class="h-4 w-4 text-primary" />Trazabilidad del odontograma</h2>
@@ -787,9 +909,6 @@ watch(
           ><button v-if="selectedTooth" type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'selected' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'selected'">Pieza {{ selectedTooth }}</button><button type="button" class="h-8 px-3 text-xs font-semibold" :class="historyScope === 'all' ? 'bg-primary text-white' : 'text-[#52615E]'" @click="historyScope = 'all'">Todo el historial</button>
         </div>
       </header>
-      <div v-if="savedEntryNotice" class="flex items-start gap-2 border-b border-[#ABEFC6] bg-[#ECFDF3] px-4 py-3 text-xs text-[#027A48]" role="status">
-        <CheckCircle2 class="mt-0.5 h-4 w-4 shrink-0" /><span><strong>Registro guardado.</strong> Aquí puedes consultar {{ historyScope === 'surface' && activeHistorySurface ? `la superficie ${surfaceLabel(activeHistorySurface).toLowerCase()}` : `todo el historial de la pieza ${selectedTooth}` }}.</span>
-      </div>
       <div v-if="visibleEntries.length" class="divide-y divide-[#E4E7EC]">
         <article v-for="entry in visibleEntries" :key="entry.id" class="grid gap-3 px-4 py-3 sm:grid-cols-[70px_minmax(160px,1fr)_minmax(170px,1.4fr)_auto] sm:items-center">
           <div>
