@@ -20,8 +20,25 @@ class TenantAuthController extends Controller
     /**
      * Display the tenant login view.
      */
-    public function showLogin(TenantContext $context): Response
+    public function showLogin(Request $request, TenantContext $context): Response
     {
+        $host = strtolower(trim($request->getHost()));
+        $sharedPortalHosts = array_filter([
+            'localhost',
+            '127.0.0.1',
+            'bsdental.bsolutions.dev',
+            strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST)),
+        ]);
+
+        // On the shared SaaS portal, keep the login page brand-neutral so no specific
+        // clinic's name leaks before authentication. Dedicated subdomains keep clinic branding.
+        if (in_array($host, $sharedPortalHosts, true)) {
+            return Inertia::render('Auth/Login', [
+                'status' => session('status'),
+                'clinic' => null,
+            ]);
+        }
+
         /** @var ClinicProfile|null $clinicProfile */
         $clinicProfile = ClinicProfile::first();
         $currentTenant = $context->current();
