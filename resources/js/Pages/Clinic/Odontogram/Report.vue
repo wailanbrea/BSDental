@@ -128,15 +128,16 @@ function printReport() {
     </div>
     <article class="report">
       <header class="report-header">
-        <div class="report-brand">
+        <div class="report-brand" :class="{ 'has-logo': clinicLogoUrl && !logoFailed, 'has-contact': clinicAddress || clinicPhone }">
           <img v-if="clinicLogoUrl && !logoFailed" :src="clinicLogoUrl" alt="" width="104" height="58" @load="logoPending = false" @error="logoFailed = true; logoPending = false" />
-          <div>
+          <div class="brand-name">
+            <p class="brand-label">Clínica dental</p>
             <p class="clinic-name">{{ clinicName }}</p>
-            <address v-if="clinicAddress || clinicPhone">
-              <p v-if="clinicAddress">{{ clinicAddress }}</p>
-              <p v-if="clinicPhone">Tel. {{ clinicPhone }}</p>
-            </address>
           </div>
+          <address v-if="clinicAddress || clinicPhone" class="clinic-contact">
+            <p v-if="clinicAddress">{{ clinicAddress }}</p>
+            <p v-if="clinicPhone">Tel. {{ clinicPhone }}</p>
+          </address>
         </div>
         <h1>Informe del odontograma</h1>
         <dl class="report-identity">
@@ -230,16 +231,22 @@ function printReport() {
 }
 .report-header { margin-block-end: 1.35rem; }
 .report-brand {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
-  gap: 1rem;
+  gap: 0.85rem 1rem;
   border-block-start: 0.28rem solid #174d51;
   border-block-end: 1px solid #aebfc0;
   padding-block: 0.9rem;
 }
-.report-brand img { inline-size: 6.5rem; max-inline-size: 34%; block-size: 3.6rem; object-fit: contain; object-position: left center; }
-.clinic-name { font-size: 1.12em; font-weight: 750; overflow-wrap: anywhere; }
-address { margin-block-start: 0.2rem; font-size: 0.9em; font-style: normal; color: #425c60; white-space: pre-line; overflow-wrap: anywhere; }
+.report-brand.has-contact { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
+.report-brand.has-logo { grid-template-columns: 6.5rem minmax(0, 1fr); }
+.report-brand.has-logo.has-contact { grid-template-columns: 6.5rem minmax(0, 1.15fr) minmax(0, 0.85fr); }
+.report-brand img { display: block; inline-size: 6.5rem; block-size: 3.6rem; object-fit: contain; object-position: left center; }
+.brand-name { min-inline-size: 0; }
+.brand-label { margin-block-end: 0.25rem; font-size: 0.72em; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; color: #236e73; }
+.clinic-name { font-size: 1.12em; font-weight: 750; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+.clinic-contact { min-inline-size: 0; border-inline-start: 1px solid #cedcdd; padding-inline-start: 1rem; font-size: 0.9em; font-style: normal; color: #425c60; white-space: pre-line; overflow-wrap: anywhere; }
 h1 { margin-block: 1.05rem 0.7rem; font-size: 2em; line-height: 1.12; font-weight: 750; letter-spacing: -0.025em; }
 .report-identity {
   display: grid;
@@ -278,6 +285,11 @@ li + li { margin-block-start: 0.38rem; padding-block-start: 0.38rem; border-bloc
 .clinical-note { white-space: pre-wrap; }
 .table-note { margin-block-start: 0.4rem; font-size: 0.82em; }
 @media screen and (max-width: 36rem) {
+  .report-brand.has-contact { grid-template-columns: minmax(0, 1fr); }
+  .report-brand.has-logo { grid-template-columns: 5rem minmax(0, 1fr); }
+  .report-brand.has-logo.has-contact img { inline-size: 5rem; }
+  .report-brand.has-logo.has-contact .clinic-contact { grid-column: 1 / -1; }
+  .clinic-contact { border-inline-start: 0; border-block-start: 1px solid #d5e1e1; padding: 0.5rem 0 0; }
   .overview-content { grid-template-columns: minmax(0, 1fr); }
   .report-legend { border-inline-start: 0; border-block-start: 1px solid #d5e1e1; padding: 0.65rem 0 0; }
 }
