@@ -87,12 +87,15 @@ class OdontogramController extends Controller
         $encounter = $patient->clinicalEncounters()->with('professional:id,first_name,last_name')->latest('encounter_date')->first();
         $user = Auth::guard('web')->user();
         $issuer = $user ? Professional::where('user_id', $user->id)->first() : null;
+        $clinic = $context->requireCurrent();
 
         $this->auditLogger->logTenant('odontogram.report_viewed', 'Patient', $patient->id);
 
         $response = Inertia::render('Clinic/Odontogram/Report', [
             'patient' => ['id' => $patient->id, 'name' => $patient->full_name, 'record_number' => $patient->record_number],
-            'clinicName' => $context->requireCurrent()->name,
+            'clinicName' => $clinic->name,
+            'clinicAddress' => $clinic->settings['address'] ?? null,
+            'clinicPhone' => $clinic->settings['phone'] ?? null,
             'clinicLogoUrl' => $clinicLogo->dataUrl(),
             'professionalName' => $encounter?->professional?->full_name,
             'issuedBy' => $issuer?->full_name ?? $user?->name,

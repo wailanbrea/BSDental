@@ -490,6 +490,7 @@ test('[GATE ODO] The report includes only the current clinic logo uploaded throu
     $context = app(TenantContext::class);
     $context->makeCurrent($this->tenant);
     $this->actingAs($this->user, 'web');
+    $this->tenant->update(['settings' => ['address' => 'Avenida Central 25', 'phone' => '+1 809 555 0102']]);
     $host = 'http://odontograma.bsdental.test';
     $image = UploadedFile::fake()->image('logo.png', 160, 64);
 
@@ -502,6 +503,8 @@ test('[GATE ODO] The report includes only the current clinic logo uploaded throu
     $this->get("{$host}/patients/{$this->patient->id}/odontogram/report")->assertInertia(fn (Assert $page) => $page
         ->component('Clinic/Odontogram/Report')
         ->where('clinicLogoUrl', 'data:image/png;base64,'.base64_encode($image->getContent()))
+        ->where('clinicAddress', 'Avenida Central 25')
+        ->where('clinicPhone', '+1 809 555 0102')
         ->where('professionalName', null)
         ->where('issuedBy', $this->user->name));
 });
