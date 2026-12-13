@@ -15,6 +15,7 @@ return [
 
     'default' => env('FILESYSTEM_DISK', 'local'),
     'patient_files' => env('PATIENT_FILES_DISK', 'local'),
+    'legacy_patient_files' => env('PATIENT_FILES_LEGACY_DISK', 'local'),
 
     /*
     |--------------------------------------------------------------------------

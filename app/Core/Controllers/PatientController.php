@@ -621,8 +621,8 @@ class PatientController extends Controller
 
     private function patientDisk(PatientFile $file): FilesystemAdapter
     {
-        // Legacy uploads have no disk marker and stay on the private local disk.
-        $name = $file->metadata['disk'] ?? 'local';
+        // Switch unmarked uploads independently after verifying their migration.
+        $name = $file->metadata['disk'] ?? config('filesystems.legacy_patient_files');
         abort_unless(in_array($name, ['local', 'r2'], true), 404);
 
         return Storage::disk($name);

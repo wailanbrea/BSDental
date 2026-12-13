@@ -209,6 +209,14 @@ test('[GATE PAT] Comprehensive patient lifecycle: creation, anamnesis, duplicate
     expect(TenantAuditLog::where('action', 'patient.file_viewed')->exists())->toBeTrue()
         ->and(TenantAuditLog::where('action', 'patient.file_downloaded')->exists())->toBeTrue();
 
+    // Simulate a verified cutover: only the remote copy is available to read.
+    $imageBytes = Storage::disk('local')->get($patientFile->stored_path);
+    Storage::disk('r2')->put($patientFile->stored_path, $imageBytes);
+    Storage::disk('local')->delete($patientFile->stored_path);
+    config(['filesystems.legacy_patient_files' => 'r2']);
+    $this->get("http://pacientes.bsdental.test/patient-files/{$patientFile->id}/view")
+        ->assertOk()->assertStreamedContent($imageBytes);
+
     $pdf = "%PDF-1.4\n%%EOF\n";
     $this->post("http://pacientes.bsdental.test/patients/{$patient->id}/files", [
         'category' => 'document',
