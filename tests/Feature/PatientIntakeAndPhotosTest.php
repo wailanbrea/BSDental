@@ -68,6 +68,8 @@ test('patient intake saves all clinical fields and optimizes multi-photo uploads
         ->and($patient->neighborhood)->toBe('José V. J. de F.')
         ->and($patient->chief_complaint)->toBe('Limpieza y chequeo general');
 
+    Storage::fake('r2');
+    config(['filesystems.patient_files' => 'r2']);
     $photo1 = UploadedFile::fake()->image('intraoral-1.jpg', 2400, 1800);
     $photo2 = UploadedFile::fake()->image('intraoral-2.png', 1200, 900);
 
@@ -86,6 +88,9 @@ test('patient intake saves all clinical fields and optimizes multi-photo uploads
     expect($files)->toHaveCount(2);
 
     $first = $files->first();
+    Storage::disk('r2')->assertExists([$first->stored_path, $first->metadata['thumbnail_path']]);
+    Storage::disk('local')->assertMissing($first->stored_path);
+    config(['filesystems.patient_files' => 'local']);
     expect($first->mime_type)->toBe('image/webp')
         ->and($first->metadata['optimized'])->toBeTrue()
         ->and($first->metadata['width'])->toBeLessThanOrEqual(1920)
@@ -116,7 +121,8 @@ test('patient intake saves all clinical fields and optimizes multi-photo uploads
         ->and($first->tooth_number)->toBe(12)
         ->and($first->notes)->toBe('Foto corregida pieza 12')
         ->and($first->stored_path)->not->toBe($oldStoredPath)
-        ->and(Storage::disk('local')->exists($oldStoredPath))->toBeFalse();
+        ->and(Storage::disk('r2')->exists($oldStoredPath))->toBeFalse();
+    Storage::disk('local')->assertExists($first->stored_path);
 
     foreach ($files as $f) {
         $tenant->makeCurrent();
@@ -126,5 +132,6 @@ test('patient intake saves all clinical fields and optimizes multi-photo uploads
             ->delete("https://bsdental.bsolutions.dev/patient-files/{$f->id}")
             ->assertRedirect();
         expect(Storage::disk('local')->exists($f->stored_path))->toBeFalse();
+        Storage::disk('r2')->assertMissing($f->stored_path);
     }
 });

@@ -191,6 +191,10 @@ test('[GATE PAT] Comprehensive patient lifecycle: creation, anamnesis, duplicate
             ->missing('patient.files.0.stored_path'));
 
     $optimizedMime = function_exists('imagewebp') ? 'image/webp' : 'image/jpeg';
+    $context->makeCurrent($this->tenant);
+    $patientFile->update(['metadata' => array_diff_key($patientFile->metadata, ['disk' => true])]);
+    Storage::fake('r2');
+    config(['filesystems.patient_files' => 'r2']);
     $viewFileResponse = $this->get("http://pacientes.bsdental.test/patient-files/{$patientFile->id}/view");
     $viewFileResponse->assertOk()->assertHeader('content-type', $optimizedMime);
     expect($viewFileResponse->headers->get('content-disposition'))->toContain('inline');
@@ -204,6 +208,19 @@ test('[GATE PAT] Comprehensive patient lifecycle: creation, anamnesis, duplicate
     $context->makeCurrent($this->tenant);
     expect(TenantAuditLog::where('action', 'patient.file_viewed')->exists())->toBeTrue()
         ->and(TenantAuditLog::where('action', 'patient.file_downloaded')->exists())->toBeTrue();
+
+    $pdf = "%PDF-1.4\n%%EOF\n";
+    $this->post("http://pacientes.bsdental.test/patients/{$patient->id}/files", [
+        'category' => 'document',
+        'file' => UploadedFile::fake()->createWithContent('informe.pdf', $pdf),
+    ])->assertRedirect()->assertSessionHasNoErrors();
+    $context->makeCurrent($this->tenant);
+    $document = $patient->files()->where('category', 'document')->firstOrFail();
+    expect(Storage::disk('r2')->get($document->stored_path))->toBe($pdf);
+    Storage::disk('local')->assertMissing($document->stored_path);
+    config(['filesystems.patient_files' => 'local']);
+    $this->get("http://pacientes.bsdental.test/patient-files/{$document->id}/download")
+        ->assertOk()->assertStreamedContent($pdf);
 
     // 7. Add a private profile photo and expose only its safe metadata.
     $profilePhotoResponse = $this->post("http://pacientes.bsdental.test/patients/{$patient->id}/files", [

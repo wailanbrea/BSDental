@@ -90,7 +90,12 @@ class SecureUploadService
         }
 
         $uuid = Str::uuid()->toString();
+        $disk = config('filesystems.patient_files');
+        if (! in_array($disk, ['local', 'r2'], true)) {
+            throw new InvalidArgumentException('Almacenamiento clínico no válido.');
+        }
         $metadata = [
+            'disk' => $disk,
             'original_size_bytes' => $originalSize,
             'optimized' => false,
         ];
@@ -107,9 +112,10 @@ class SecureUploadService
             if ($optimized !== null) {
                 $safeFilename = $uuid.'.'.$optimized['extension'];
                 $relativePath = "uploads/{$category}/{$safeFilename}";
-                $this->storageManager->put($relativePath, $optimized['bytes'], $resolvedTenant);
+                $this->write($relativePath, $optimized['bytes'], $resolvedTenant, $disk);
 
                 $metadata = [
+                    'disk' => $disk,
                     'original_size_bytes' => $originalSize,
                     'optimized' => true,
                     'width' => $optimized['width'],
@@ -118,7 +124,7 @@ class SecureUploadService
 
                 if ($optimized['thumbnail_bytes'] !== null && $category !== 'profile_photo') {
                     $thumbRelative = "uploads/{$category}/thumbs/{$uuid}.{$optimized['extension']}";
-                    $this->storageManager->put($thumbRelative, $optimized['thumbnail_bytes'], $resolvedTenant);
+                    $this->write($thumbRelative, $optimized['thumbnail_bytes'], $resolvedTenant, $disk);
                     $metadata['thumbnail_path'] = $this->storageManager->path($thumbRelative, $resolvedTenant);
                 }
 
@@ -148,7 +154,7 @@ class SecureUploadService
             throw new InvalidArgumentException('No se pudo leer el contenido del archivo.');
         }
 
-        $this->storageManager->put($relativePath, $fileContents, $resolvedTenant);
+        $this->write($relativePath, $fileContents, $resolvedTenant, $disk);
 
         return [
             'stored_path' => $this->storageManager->path($relativePath, $resolvedTenant),
@@ -158,6 +164,13 @@ class SecureUploadService
             'original_name' => $file->getClientOriginalName(),
             'metadata' => $metadata,
         ];
+    }
+
+    private function write(string $path, string $bytes, Tenant $tenant, string $disk): void
+    {
+        if (! $this->storageManager->put($path, $bytes, $tenant, $disk)) {
+            throw new \RuntimeException('No se pudo guardar el archivo clínico.');
+        }
     }
 
     protected function isOptimizableImage(string $mime): bool

@@ -25,6 +25,7 @@ use App\Http\Controllers\Controller;
 use App\Platform\Security\AuditLogger;
 use App\Platform\Security\Uploads\SecureUploadService;
 use App\Platform\Tenancy\TenantContext;
+use Illuminate\Filesystem\FilesystemAdapter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -558,15 +559,9 @@ class PatientController extends Controller
 
             $tenant = $this->tenantContext->requireCurrent();
             $expectedPrefix = "tenants/{$tenant->id}/uploads/";
-            $disk = Storage::disk('local');
-
-            if (str_starts_with($patientFile->stored_path, $expectedPrefix) && $disk->exists($patientFile->stored_path)) {
-                $disk->delete($patientFile->stored_path);
-            }
+            $disk = $this->patientDisk($patientFile);
+            $oldPath = $patientFile->stored_path;
             $oldThumb = is_array($patientFile->metadata) ? ($patientFile->metadata['thumbnail_path'] ?? null) : null;
-            if (is_string($oldThumb) && str_starts_with($oldThumb, $expectedPrefix) && $disk->exists($oldThumb)) {
-                $disk->delete($oldThumb);
-            }
 
             $updates = array_merge($updates, [
                 'filename' => $stored['filename'],
@@ -578,7 +573,13 @@ class PatientController extends Controller
             ]);
         }
 
-        $patientFile->update($updates);
+        if ($patientFile->update($updates) && isset($oldPath)) {
+            foreach ([$oldPath, $oldThumb] as $path) {
+                if (is_string($path) && str_starts_with($path, $expectedPrefix) && $disk->exists($path)) {
+                    $disk->delete($path);
+                }
+            }
+        }
 
         $this->auditLogger->logTenant('patient.file_updated', 'PatientFile', $patientFile->id, [
             'patient_id' => $patientFile->patient_id,
@@ -598,7 +599,7 @@ class PatientController extends Controller
         $tenant = $this->tenantContext->requireCurrent();
         $expectedPrefix = "tenants/{$tenant->id}/uploads/";
 
-        $disk = Storage::disk('local');
+        $disk = $this->patientDisk($file);
         if (str_starts_with($file->stored_path, $expectedPrefix) && $disk->exists($file->stored_path)) {
             $disk->delete($file->stored_path);
         }
@@ -618,13 +619,22 @@ class PatientController extends Controller
         return redirect()->back()->with('success', 'Archivo eliminado de la ficha.');
     }
 
+    private function patientDisk(PatientFile $file): FilesystemAdapter
+    {
+        // Legacy uploads have no disk marker and stay on the private local disk.
+        $name = $file->metadata['disk'] ?? 'local';
+        abort_unless(in_array($name, ['local', 'r2'], true), 404);
+
+        return Storage::disk($name);
+    }
+
     private function serveFile(string $id, string $disposition, bool $preferThumbnail): StreamedResponse
     {
         $file = PatientFile::findOrFail($id);
         $tenant = $this->tenantContext->requireCurrent();
         $expectedPrefix = "tenants/{$tenant->id}/uploads/";
 
-        $disk = Storage::disk('local');
+        $disk = $this->patientDisk($file);
         $targetPath = $file->stored_path;
 
         if ($preferThumbnail && is_array($file->metadata) && is_string($file->metadata['thumbnail_path'] ?? null)) {
